@@ -1,0 +1,171 @@
+// Devora Edu — data model.
+//
+// Rules (see CLAUDE.md):
+// - Every center-owned model has `centerId` and is listed in TENANT_MODELS
+//   (src/common/tenancy/tenant-models.ts). The Prisma extension enforces it.
+// - Cross-model references inside a tenant use composite FKs (centerId, id) so a row
+//   can never point at another center's row, even through a bug.
+// - Money: Int piasters only. Financial rows are never hard-deleted (void instead).
+// - Time: UTC timestamps. Weekly schedules use minutes-from-midnight in center timezone.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CenterRole {
+  OWNER
+  TEACHER
+  STAFF
+  ACCOUNTANT
+  STUDENT
+  PARENT
+}
+
+enum NumeralSystem {
+  LATIN
+  ARABIC_INDIC
+}
+
+// ─── Global (non-tenant) ─────────────────────────────────────────
+
+/// A person. Global across centers; access to a center goes through Membership.
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  email              String?   @unique
+  phone              String?   @unique
+  name               String
+  passwordHash       String
+  mustChangePassword Boolean   @default(true)
+  /// Global kill switch. false => every session rejected on the next request.
+  active             Boolean   @default(true)
+  isPlatformAdmin    Boolean   @default(false)
+  /// AES-256-GCM encrypted TOTP secret (iv.tag.ciphertext, base64).
+  totpSecretEnc      String?
+  totpEnabledAt      DateTime?
+  failedLoginCount   Int       @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  memberships Membership[]
+  sessions    Session[]
+}
+
+/// A refresh-token session. Revoking it (or disabling the user) ends access immediately,
+/// because the guard checks the session on every request.
+model Session {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  user             User      @relation(fields: [userId], references: [id])
+  refreshTokenHash String    @unique
+  /// Set when this session proved a TOTP code (login challenge or enabling 2FA).
+  /// Users who require 2FA (owners, platform admins) are blocked without it.
+  twoFactorVerifiedAt DateTime?
+  userAgent        String?
+  ip               String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  lastUsedAt       DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// A tenant. An independent teacher is a center with one teacher and one branch.
+model Center {
+  id            String        @id @default(uuid()) @db.Uuid
+  name          String
+  slug          String        @unique
+  timezone      String        @default("Africa/Cairo")
+  defaultLocale String        @default("ar")
+  numeralSystem NumeralSystem @default(LATIN)
+  active        Boolean       @default(true)
+  /// Subscription plan key (limits checked inside write transactions).
+  plan          String        @default("trial")
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  branches          Branch[]
+  memberships       Membership[]
+  membershipBranches MembershipBranch[]
+  auditLogs         AuditLog[]
+}
+
+// ─── Tenant models (centerId required, listed in TENANT_MODELS) ──
+
+model Branch {
+  id        String   @id @default(uuid()) @db.Uuid
+  centerId  String   @db.Uuid
+  center    Center   @relation(fields: [centerId], references: [id])
+  name      String
+  address   String?
+  phone     String?
+  active    Boolean  @default(true)
+  /// Prefix for this branch's receipt numbering (receipts are numbered per branch).
+  receiptPrefix String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships MembershipBranch[]
+
+  @@unique([centerId, id])
+  @@index([centerId])
+}
+
+/// A user's access to one center: roles + status + branch scope.
+model Membership {
+  id          String       @id @default(uuid()) @db.Uuid
+  centerId    String       @db.Uuid
+  center      Center       @relation(fields: [centerId], references: [id])
+  userId      String       @db.Uuid
+  user        User         @relation(fields: [userId], references: [id])
+  roles       CenterRole[]
+  /// false => this user's requests to this center are rejected immediately.
+  active      Boolean      @default(true)
+  /// true => access to all branches; false => only `branches`.
+  allBranches Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  branches MembershipBranch[]
+
+  @@unique([centerId, userId])
+  @@unique([centerId, id])
+  @@index([userId])
+}
+
+model MembershipBranch {
+  centerId     String     @db.Uuid
+  center       Center     @relation(fields: [centerId], references: [id])
+  membershipId String     @db.Uuid
+  membership   Membership @relation(fields: [centerId, membershipId], references: [centerId, id])
+  branchId     String     @db.Uuid
+  branch       Branch     @relation(fields: [centerId, branchId], references: [centerId, id])
+
+  @@id([membershipId, branchId])
+  @@index([centerId])
+}
+
+/// Append-only audit trail. Updates/deletes are blocked by the Prisma extension.
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  centerId    String   @db.Uuid
+  center      Center   @relation(fields: [centerId], references: [id])
+  actorUserId String?  @db.Uuid
+  action      String
+  entity      String
+  entityId    String?
+  before      Json?
+  after       Json?
+  ip          String?
+  createdAt   DateTime @default(now())
+
+  @@index([centerId, entity, entityId])
+  @@index([centerId, createdAt])
+}
