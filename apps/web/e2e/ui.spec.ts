@@ -67,3 +67,16 @@ test('language switch flips direction', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Component guide');
 });
 
+
+test('overdue follow-up: one-tap call and WhatsApp links, reminder marks the row as sent', async ({ page }) => {
+  await page.goto('/dev/screens/today');
+  const list = page.locator('ul.\\@container');
+  const call = list.getByRole('link', { name: /^اتصال/ }).first();
+  await expect(call).toHaveAttribute('href', /^tel:\+201[0125]\d{8}$/);
+  const wa = list.getByRole('link', { name: /^واتساب/ }).first();
+  await expect(wa).toHaveAttribute('href', /^https:\/\/wa\.me\/201[0125]\d{8}\?text=/);
+  await expect(wa).toHaveAttribute('rel', /noopener/);
+  await list.getByRole('button', { name: 'تذكير' }).first().click();
+  await expect(list.getByRole('button', { name: 'اتبعت' }).first()).toBeDisabled();
+  await expect(page.getByText(/اتبعت تذكير لـ/)).toBeVisible();
+});

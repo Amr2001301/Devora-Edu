@@ -25,6 +25,8 @@ export interface MockStudent {
   groups: number;
   /** piasters; positive = owes */
   balance: number;
+  /** Days since the oldest unpaid installment was due (0 when nothing is owed). */
+  overdueDays: number;
   active: boolean;
   attendance: AttendanceState;
 }
@@ -49,6 +51,7 @@ export const STUDENTS: MockStudent[] = Array.from({ length: 40 }, (_, i) => {
     parentPhone: `010${String(10000000 + Math.floor(r * 89999999)).slice(0, 8)}`,
     groups: 1 + (i % 3),
     balance: r < 0.55 ? 0 : r < 0.8 ? 35000 : r < 0.93 ? 70000 : 125000,
+    overdueDays: r < 0.55 ? 0 : 3 + Math.floor(seeded(i + 101) * 40),
     active: i % 13 !== 6,
     attendance: r < 0.72 ? 'PRESENT' : r < 0.84 ? 'ABSENT' : r < 0.94 ? 'LATE' : 'EXCUSED',
   };

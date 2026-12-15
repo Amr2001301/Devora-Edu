@@ -43,6 +43,11 @@ const sizes: Record<ButtonSize, string> = {
   lg: 'h-[var(--control-lg)] rounded-md px-6 text-md',
 };
 
+/** Button look for non-button elements (e.g. `<a href="tel:...">`). */
+export function buttonClass(variant: ButtonVariant = 'secondary', size: ButtonSize = 'md', className?: string) {
+  return cn(base, variants[variant], sizes[size], className);
+}
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { variant = 'secondary', size = 'md', loading, iconStart, iconEnd, block, forceState, className, children, disabled, type = 'button', ...rest },
   ref,

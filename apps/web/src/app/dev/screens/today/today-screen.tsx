@@ -2,13 +2,16 @@
 
 import Link from 'next/link';
 import {
-  ArrowRight, BellRing, CalendarCheck2, CircleCheck, Clock, DoorOpen, Receipt, TrendingDown, TrendingUp, UserCheck, UserPlus, UserX, Users, Wallet,
+  ArrowRight, BellRing, Check, Phone, CalendarCheck2, CircleCheck, Clock, DoorOpen, Receipt, TrendingDown, TrendingUp, UserCheck, UserPlus, UserX, Users, Wallet,
 } from 'lucide-react';
 import { usePrefs } from '@/components/providers';
 import { ScreenFrame, parseState } from '@/components/dev/screen-frame';
-import { Avatar, Badge, Button, Card, CardHeader, EmptyState, Meter, ProgressRing, Skeleton, Sparkline } from '@/components/ui';
-import { KPIS, STUDENTS, TODAY_SESSIONS, CENTER, CURRENT_USER, type MockSession } from '@/mock/data';
+import { Avatar, Badge, Button, buttonClass, useToast, Card, CardHeader, EmptyState, Meter, ProgressRing, Skeleton, Sparkline } from '@/components/ui';
+import { KPIS, STUDENTS, TODAY_SESSIONS, CENTER, CURRENT_USER, type MockSession, type MockStudent } from '@/mock/data';
 import { cn } from '@/lib/cn';
+import { telHref, whatsappHref } from '@/lib/contact';
+import { WhatsAppIcon } from '@/components/icons/whatsapp';
+import { useState } from 'react';
 
 const NOW = new Date('2026-12-15T10:00:00Z');
 
@@ -161,22 +164,8 @@ export function TodayScreen({ state }: { state?: string }) {
             {view === 'empty' ? (
               <p className="flex items-center justify-center gap-2 py-6 text-sm text-success"><CircleCheck aria-hidden className="size-4" />{t.parent.allPaid}</p>
             ) : (
-              <ul className="-mx-2 flex flex-col">
-                {overdue.map((s) => (
-                  <li key={s.id} className="flex items-center gap-3 rounded-md px-2 py-2.5 transition-base hover:bg-card2">
-                    {loading ? <Skeleton className="h-9 w-full" /> : (
-                      <>
-                        <Avatar name={s.name} size="sm" />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium">{s.name}</p>
-                          <p className="truncate text-xs text-ink2">{s.parentName} · <span dir="ltr" className="tabular">{s.parentPhone}</span></p>
-                        </div>
-                        <span className="tabular text-sm font-semibold text-danger">{money(s.balance)}</span>
-                        <Button size="sm" variant="secondary" iconStart={<BellRing className="size-4" />} className="max-sm:hidden">{t.today.remind}</Button>
-                      </>
-                    )}
-                  </li>
-                ))}
+              <ul className="@container -mx-2 flex flex-col">
+                {overdue.map((s) => <OverdueRow key={s.id} s={s} loading={loading} />)}
               </ul>
             )}
           </Card>
@@ -275,6 +264,57 @@ function SessionRow({ s, last, loading }: { s: MockSession; last: boolean; loadi
           {s.group.teacher} · {s.group.room}
           {s.present !== undefined && <> · <span className="tabular">{num(s.present)}/{num(s.group.enrolled)}</span> {t.attendance.present}</>}
         </p>
+      </div>
+    </li>
+  );
+}
+
+/** One parent to follow up: amount + how late, and one-tap call / WhatsApp / in-app reminder. */
+function OverdueRow({ s, loading }: { s: MockStudent; loading: boolean }) {
+  const { t, f, money, num } = usePrefs();
+  const { show } = useToast();
+  const [reminded, setReminded] = useState(false);
+  if (loading) return <li className="px-2 py-3"><Skeleton className="h-10 w-full" /></li>;
+  const tel = telHref(s.parentPhone);
+  const wa = whatsappHref(s.parentPhone, f(t.today.reminderMessage, {
+    parent: s.parentName, center: CENTER.name, amount: money(s.balance), student: s.name,
+  }));
+  const days = f(s.overdueDays <= 10 ? t.today.overdueForFew : t.today.overdueFor, { days: num(s.overdueDays) });
+  const remind = () => {
+    // Mock: the real in-app/SMS reminder goes through the notifications interface (no real provider yet).
+    setReminded(true);
+    show({ tone: 'success', title: f(t.today.reminderSent, { name: s.parentName }) });
+  };
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-md px-2 py-3 transition-base hover:bg-card2">
+      <Avatar name={s.name} size="sm" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium">{s.name}</p>
+        <p className="truncate text-xs text-ink2">{s.parentName} · <span dir="ltr" className="tabular [unicode-bidi:plaintext]">{s.parentPhone}</span></p>
+      </div>
+      <div className="shrink-0 text-end">
+        <p className="tabular text-sm font-semibold text-danger">{money(s.balance)}</p>
+        <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-ink2"><Clock aria-hidden className="size-3" />{days}</p>
+      </div>
+      <div className="flex w-full shrink-0 items-center gap-1.5 ps-11 @lg:w-auto @lg:ps-0">
+        {tel && (
+          <a href={tel} title={f(t.today.callParent, { name: s.parentName })} className={buttonClass('secondary', 'sm', 'flex-1 px-2.5 @lg:flex-none')}>
+            <Phone aria-hidden className="size-4 text-brand" />
+            <span className="@lg:sr-only">{t.today.call}</span>
+            <span className="sr-only"> — {s.parentName}</span>
+          </a>
+        )}
+        {wa && (
+          <a href={wa} target="_blank" rel="noopener noreferrer" title={f(t.today.whatsappParent, { name: s.parentName })} className={buttonClass('secondary', 'sm', 'flex-1 px-2.5 @lg:flex-none')}>
+            <WhatsAppIcon className="size-4 text-accent" />
+            <span className="@lg:sr-only">{t.today.whatsapp}</span>
+            <span className="sr-only"> — {s.parentName}</span>
+          </a>
+        )}
+        <Button size="sm" variant={reminded ? 'ghost' : 'secondary'} disabled={reminded} onClick={remind}
+          iconStart={reminded ? <Check className="size-4 text-success" /> : <BellRing className="size-4" />} className="flex-1 @lg:flex-none">
+          {reminded ? t.today.reminded : t.today.remindShort}
+        </Button>
       </div>
     </li>
   );
