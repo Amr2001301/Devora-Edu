@@ -5,6 +5,8 @@ import type { CenterRole } from '@devora/shared';
 export interface NavItem {
   id: keyof Messages['nav'];
   href: string;
+  /** Route in the real app; items without one are prototype-only and hidden there. */
+  appHref?: string;
   icon: LucideIcon;
   roles: CenterRole[];
 }
@@ -36,7 +38,7 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'groupManage',
     items: [
       { id: 'reports', href: '#reports', icon: BarChart3, roles: ['OWNER', 'ACCOUNTANT', 'TEACHER'] },
-      { id: 'settings', href: '/dev/screens/settings', icon: Settings, roles: ['OWNER', 'STAFF', 'TEACHER', 'ACCOUNTANT'] },
+      { id: 'settings', href: '/dev/screens/settings', appHref: '/settings', icon: Settings, roles: ['OWNER', 'STAFF', 'TEACHER', 'ACCOUNTANT'] },
     ],
   },
 ];

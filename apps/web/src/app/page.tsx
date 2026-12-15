@@ -1,6 +1,9 @@
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { COOKIE } from '@/server/bff-rules';
 
-// Until real screens are approved (CLAUDE.md, UX process), the app opens on the prototype index.
-export default function Home() {
-  redirect('/dev/screens');
+// Signed in → the app; otherwise sign in. Wireframes stay at /dev/screens.
+export default async function Home() {
+  const jar = await cookies();
+  redirect(jar.get(COOKIE.refresh)?.value ? '/settings' : '/login');
 }

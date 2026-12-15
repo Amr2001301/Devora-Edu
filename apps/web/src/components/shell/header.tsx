@@ -1,29 +1,32 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Bell, Languages, Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { Bell, Languages, LogOut, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import type { CenterRole } from '@devora/shared';
 import { usePrefs } from '../providers';
 import { Avatar, Button, IconButton, Kbd } from '../ui';
 import { Logo } from '../brand/logo';
 import { CommandPalette } from './command-palette';
 import { SidebarNav } from './sidebar';
+import { useShell } from './shell-context';
 
 export interface Branch { id: string; name: string }
 
 export function Header({ user, role, branches, title }: { user: { name: string; roleLabel: string }; role: CenterRole; branches: Branch[]; title?: string }) {
   const { t, theme, setTheme, locale, setLocale } = usePrefs();
+  const { mode, onSignOut } = useShell();
+  const proto = mode === 'prototype';
   const [palette, setPalette] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const drawerRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(true); }
+      if (proto && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(true); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [proto]);
 
   useEffect(() => {
     const el = drawerRef.current;
@@ -37,7 +40,7 @@ export function Header({ user, role, branches, title }: { user: { name: string; 
       {title && <h1 className="truncate text-lg font-semibold md:hidden">{title}</h1>}
 
       {/* Decision #9: branch picker only appears when the center has more than one branch. */}
-      {branches.length > 1 && (
+      {proto && branches.length > 1 && (
         <label className="hidden items-center gap-2 text-sm text-ink2 lg:flex">
           <span className="sr-only">{t.header.branch}</span>
           <select className="h-10 rounded-sm border border-line2 bg-card px-3 text-sm text-ink shadow-sm" defaultValue={branches[0]!.id}>
@@ -47,7 +50,7 @@ export function Header({ user, role, branches, title }: { user: { name: string; 
         </label>
       )}
 
-      <button
+      {proto && <button
         type="button"
         onClick={() => setPalette(true)}
         className="ms-auto hidden h-10 w-full max-w-md items-center gap-2.5 rounded-full border border-line bg-card ps-4 pe-2 text-sm text-ink2 shadow-sm transition-base hover:border-line2 sm:flex md:ms-0"
@@ -55,14 +58,14 @@ export function Header({ user, role, branches, title }: { user: { name: string; 
         <Search aria-hidden className="size-4" />
         <span className="flex-1 truncate text-start">{t.header.search}</span>
         <span className="flex items-center gap-1" dir="ltr"><Kbd>Ctrl</Kbd><Kbd>K</Kbd></span>
-      </button>
+      </button>}
 
       <div className="ms-auto flex items-center gap-1">
-        <IconButton className="sm:hidden" label={t.header.searchShort} icon={<Search className="size-5" />} onClick={() => setPalette(true)} />
-        <IconButton
+        {proto && <IconButton className="sm:hidden" label={t.header.searchShort} icon={<Search className="size-5" />} onClick={() => setPalette(true)} />}
+        {proto && <IconButton
           label={`${t.header.notifications} — ${t.nav.newNotifications}`}
           icon={<span className="relative"><Bell className="size-5" /><span aria-hidden className="absolute -end-0.5 -top-0.5 size-2 rounded-full bg-danger ring-2 ring-bg" /></span>}
-        />
+        />}
         <IconButton
           className="max-sm:hidden"
           label={`${t.header.language}: ${locale === 'ar' ? 'English' : 'العربية'}`}
@@ -77,6 +80,7 @@ export function Header({ user, role, branches, title }: { user: { name: string; 
         />
         {/* On desktop the user card lives in the sidebar. */}
         <span className="ms-1 md:hidden" title={`${user.name} · ${user.roleLabel}`}><Avatar name={user.name} size="sm" /></span>
+        {onSignOut && <IconButton label={t.auth.signOut} icon={<LogOut className="flip-rtl size-5" />} onClick={onSignOut} />}
       </div>
 
       <CommandPalette open={palette} onClose={() => setPalette(false)} />

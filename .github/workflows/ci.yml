@@ -73,3 +73,46 @@ jobs:
           name: playwright-results
           path: apps/web/test-results
           retention-days: 7
+
+  fullstack:
+    name: Full stack (web + API + PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: devora
+          POSTGRES_PASSWORD: devora
+          POSTGRES_DB: devora_edu_fullstack
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U devora"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Disposable CI database. API keys are generated per run by playwright.fullstack.config.ts.
+      FULLSTACK_DATABASE_URL: postgresql://devora:devora@localhost:5432/devora_edu_fullstack
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build workspace packages the web app and API depend on
+        run: pnpm turbo run build --filter=@devora/web^... --filter=@devora/api^...
+      - name: Install Chromium for Playwright
+        run: pnpm --filter @devora/web exec playwright install --with-deps chromium
+      - name: Playwright full-stack tests (real API + PostgreSQL)
+        run: pnpm --filter @devora/web test:e2e:fullstack
+      - name: Upload Playwright results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-fullstack-results
+          path: apps/web/test-results
+          retention-days: 7

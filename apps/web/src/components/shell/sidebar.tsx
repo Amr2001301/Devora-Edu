@@ -9,14 +9,18 @@ import { Logo } from '../brand/logo';
 import { usePrefs } from '../providers';
 import { Avatar } from '../ui';
 import { NAV_GROUPS } from './nav';
+import { useShell } from './shell-context';
 
 export function SidebarNav({ role, compact, onNavigate }: { role: CenterRole; compact?: boolean; onNavigate?: () => void }) {
   const { t } = usePrefs();
   const path = usePathname();
+  const { mode } = useShell();
   return (
     <nav aria-label={t.nav.menu} className="flex flex-col gap-6">
       {NAV_GROUPS.map((group) => {
-        const items = group.items.filter((i) => i.roles.includes(role));
+        const items = group.items
+          .filter((i) => i.roles.includes(role) && (mode === 'prototype' || i.appHref))
+          .map((i) => (mode === 'app' ? { ...i, href: i.appHref! } : i));
         if (!items.length) return null;
         return (
           <div key={group.id}>
