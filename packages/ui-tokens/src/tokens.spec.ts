@@ -42,6 +42,13 @@ describe('design tokens', () => {
     });
   });
 
+  it('navy KPI panel keeps dark-theme text readable (ink, ink2, accent, status)', () => {
+    const d = colors.dark;
+    for (const bg of [d.panelFrom, d.panelTo]) {
+      for (const fg of [d.ink, d.ink2, d.accent, d.success, d.danger, d.warning]) expect(contrast(fg, bg)).toBeGreaterThanOrEqual(AA);
+    }
+  });
+
   it('generated CSS and Dart files are up to date (run `pnpm --filter @devora/ui-tokens generate`)', () => {
     const root = join(__dirname, '..', 'generated');
     expect(readFileSync(join(root, 'tokens.css'), 'utf8')).toBe(renderCss());

@@ -33,6 +33,9 @@ export interface ColorTokens {
   glowBrand: string;
   /** 1px top highlight on raised surfaces (inner sheen). Decorative only. */
   sheen: string;
+  /** Devora navy band (same as Devora Real Estate figure cards): KPI cards, navy in both themes. */
+  panelFrom: string;
+  panelTo: string;
 }
 
 export const colors: Record<Theme, ColorTokens> = {
@@ -52,6 +55,7 @@ export const colors: Record<Theme, ColorTokens> = {
     focus: '#3b5bfd',
     overlay: 'rgba(11,16,32,.45)',
     glowAccent: 'rgba(15,157,108,.14)', glowBrand: 'rgba(59,91,253,.12)', sheen: 'rgba(255,255,255,.7)',
+    panelFrom: '#13233d', panelTo: '#0b1220',
   },
   dark: {
     bg: '#05070c', bg2: '#080b13', card: '#0a0e18', card2: '#070a12',
@@ -69,6 +73,7 @@ export const colors: Record<Theme, ColorTokens> = {
     focus: '#7d95ff',
     overlay: 'rgba(0,0,0,.6)',
     glowAccent: 'rgba(79,209,161,.18)', glowBrand: 'rgba(125,149,255,.20)', sheen: 'rgba(255,255,255,.06)',
+    panelFrom: '#13233d', panelTo: '#0b1220',
   },
 };
 

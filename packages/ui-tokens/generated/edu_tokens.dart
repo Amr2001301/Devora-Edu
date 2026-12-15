@@ -36,6 +36,8 @@ class EduColors {
   final Color glowAccent;
   final Color glowBrand;
   final Color sheen;
+  final Color panelFrom;
+  final Color panelTo;
 
   const EduColors({
     required this.bg,
@@ -70,6 +72,8 @@ class EduColors {
     required this.glowAccent,
     required this.glowBrand,
     required this.sheen,
+    required this.panelFrom,
+    required this.panelTo,
   });
 
   static const light = EduColors(
@@ -105,6 +109,8 @@ class EduColors {
     glowAccent: Color(0x240F9D6C),
     glowBrand: Color(0x1F3B5BFD),
     sheen: Color(0xB3FFFFFF),
+    panelFrom: Color(0xFF13233D),
+    panelTo: Color(0xFF0B1220),
   );
 
   static const dark = EduColors(
@@ -140,6 +146,8 @@ class EduColors {
     glowAccent: Color(0x2E4FD1A1),
     glowBrand: Color(0x337D95FF),
     sheen: Color(0x0FFFFFFF),
+    panelFrom: Color(0xFF13233D),
+    panelTo: Color(0xFF0B1220),
   );
 }
 

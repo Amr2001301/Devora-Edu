@@ -78,6 +78,8 @@
   --glow-accent: rgba(15,157,108,.14);
   --glow-brand: rgba(59,91,253,.12);
   --sheen: rgba(255,255,255,.7);
+  --panel-from: #13233d;
+  --panel-to: #0b1220;
   --elev-sm: 0 1px 2px rgba(15,23,42,.06);
   --elev-md: 0 8px 24px -12px rgba(15,23,42,.18);
   --elev-card: 0 1px 2px rgba(15,23,42,.04), 0 12px 32px -18px rgba(15,23,42,.14);
@@ -118,6 +120,8 @@
   --glow-accent: rgba(79,209,161,.18);
   --glow-brand: rgba(125,149,255,.20);
   --sheen: rgba(255,255,255,.06);
+  --panel-from: #13233d;
+  --panel-to: #0b1220;
   --elev-sm: 0 1px 2px rgba(0,0,0,.4);
   --elev-md: 0 12px 32px -12px rgba(0,0,0,.6);
   --elev-card: 0 1px 2px rgba(0,0,0,.5), 0 16px 40px -20px rgba(0,0,0,.8);
