@@ -13,7 +13,10 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   iconStart?: ReactNode;
   end?: ReactNode;
   forceState?: ForcedState;
-  /** For numbers, codes, phones: keep LTR digits inside RTL text. */
+  /**
+   * For numbers, codes, phones, emails: the value keeps its own (LTR) order via unicode-bidi: plaintext,
+   * while padding/icons still follow the page direction (so an icon never overlaps the text).
+   */
   ltr?: boolean;
 }
 
@@ -37,8 +40,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
             aria-invalid={invalid || undefined}
             required={required}
             data-force={forceState}
-            dir={ltr ? 'ltr' : undefined}
-            className={cn(controlClass, iconStart && 'ps-9', end && 'pe-10', ltr && 'text-start [direction:ltr] rtl:text-end')}
+            className={cn(controlClass, iconStart && 'ps-9', end && 'pe-10', ltr && 'tabular [unicode-bidi:plaintext]')}
             {...rest}
           />
           {end && <span className="absolute inset-y-0 end-1 flex items-center">{end}</span>}

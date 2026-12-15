@@ -7,8 +7,8 @@ import { usePrefs } from '../providers';
 export function MockBanner() {
   const { t } = usePrefs();
   return (
-    <div className="flex items-center justify-center gap-2 bg-info-soft px-4 py-1.5 text-xs font-medium text-info">
-      <FlaskConical aria-hidden className="size-3.5" />
+    <div className="flex items-center justify-center gap-2 border-b border-line bg-card2 px-4 py-1.5 text-xs font-medium text-ink2">
+      <FlaskConical aria-hidden className="size-3.5 text-info" />
       {t.dev.mockNotice}
     </div>
   );

@@ -71,6 +71,7 @@ export function StudentsScreen({ state }: { state?: string }) {
   return (
     <ScreenFrame mobileTitle={t.students.title}>
       <PageHeader
+        eyebrow={`${t.nav.groupDaily} · ${t.nav.students}`}
         title={t.students.title}
         description={view === 'loading' ? t.common.loading : f(t.students.count, { count: num(all.length) })}
         actions={<>

@@ -32,7 +32,7 @@ export function Header({ user, role, branches, title }: { user: { name: string; 
   }, [drawer]);
 
   return (
-    <header className="glass sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line px-4 sm:px-6">
+    <header className="glass sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line px-4 sm:px-6 lg:h-18 lg:px-10">
       <IconButton className="md:hidden" label={t.nav.expand} icon={<Menu className="size-5" />} onClick={() => setDrawer(true)} />
       {title && <h1 className="truncate text-lg font-semibold md:hidden">{title}</h1>}
 
@@ -40,7 +40,7 @@ export function Header({ user, role, branches, title }: { user: { name: string; 
       {branches.length > 1 && (
         <label className="hidden items-center gap-2 text-sm text-ink2 lg:flex">
           <span className="sr-only">{t.header.branch}</span>
-          <select className="h-9 rounded-sm border border-line2 bg-card px-2 text-sm text-ink" defaultValue={branches[0]!.id}>
+          <select className="h-10 rounded-sm border border-line2 bg-card px-3 text-sm text-ink shadow-sm" defaultValue={branches[0]!.id}>
             {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             <option value="all">{t.header.allBranches}</option>
           </select>
@@ -50,7 +50,7 @@ export function Header({ user, role, branches, title }: { user: { name: string; 
       <button
         type="button"
         onClick={() => setPalette(true)}
-        className="ms-auto hidden h-10 w-full max-w-sm items-center gap-2 rounded-sm border border-line2 bg-card px-3 text-sm text-ink2 transition-base hover:border-ink3 sm:flex md:ms-0"
+        className="ms-auto hidden h-10 w-full max-w-md items-center gap-2.5 rounded-full border border-line bg-card ps-4 pe-2 text-sm text-ink2 shadow-sm transition-base hover:border-line2 sm:flex md:ms-0"
       >
         <Search aria-hidden className="size-4" />
         <span className="flex-1 truncate text-start">{t.header.search}</span>
@@ -59,7 +59,10 @@ export function Header({ user, role, branches, title }: { user: { name: string; 
 
       <div className="ms-auto flex items-center gap-1">
         <IconButton className="sm:hidden" label={t.header.searchShort} icon={<Search className="size-5" />} onClick={() => setPalette(true)} />
-        <IconButton label={t.header.notifications} icon={<Bell className="size-5" />} />
+        <IconButton
+          label={`${t.header.notifications} — ${t.nav.newNotifications}`}
+          icon={<span className="relative"><Bell className="size-5" /><span aria-hidden className="absolute -end-0.5 -top-0.5 size-2 rounded-full bg-danger ring-2 ring-bg" /></span>}
+        />
         <IconButton
           className="max-sm:hidden"
           label={`${t.header.language}: ${locale === 'ar' ? 'English' : 'العربية'}`}
@@ -72,13 +75,8 @@ export function Header({ user, role, branches, title }: { user: { name: string; 
           icon={theme === 'light' ? <Moon className="size-5" /> : <Sun className="size-5" />}
           onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
         />
-        <div className="ms-2 flex items-center gap-2.5 border-s border-line ps-3">
-          <Avatar name={user.name} size="sm" />
-          <div className="hidden leading-tight xl:block">
-            <p className="text-sm font-medium text-ink">{user.name}</p>
-            <p className="text-xs text-ink2">{user.roleLabel}</p>
-          </div>
-        </div>
+        {/* On desktop the user card lives in the sidebar. */}
+        <span className="ms-1 md:hidden" title={`${user.name} · ${user.roleLabel}`}><Avatar name={user.name} size="sm" /></span>
       </div>
 
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
@@ -88,6 +86,7 @@ export function Header({ user, role, branches, title }: { user: { name: string; 
         onClose={() => setDrawer(false)}
         onClick={(e) => e.target === drawerRef.current && setDrawer(false)}
         aria-label={t.nav.menu}
+        data-theme="dark"
         className="me-auto ms-0 h-dvh max-h-none w-72 max-w-[85vw] border-e border-line bg-bg2 p-0 text-ink backdrop:bg-overlay open:animate-enter"
       >
         <div className="flex h-16 items-center justify-between px-4">

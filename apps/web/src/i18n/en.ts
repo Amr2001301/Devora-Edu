@@ -13,6 +13,7 @@ export const en: Messages = {
     today: 'Today', attendance: 'Attendance', students: 'Students', groups: 'Groups', finance: 'Finance',
     teachers: 'Teachers', reports: 'Reports', settings: 'Settings', menu: 'Main menu',
     collapse: 'Collapse menu', expand: 'Expand menu',
+    groupDaily: 'Daily', groupMoney: 'Accounts', groupManage: 'Manage', switchBranch: 'Switch branch', newNotifications: 'New notifications',
   },
   header: {
     search: 'Search students, groups or receipts…', searchShort: 'Search', notifications: 'Notifications',
@@ -25,6 +26,7 @@ export const en: Messages = {
   },
   attendance: {
     present: 'Present', absent: 'Absent', late: 'Late', excused: 'Excused', unmarked: 'Not yet',
+    liveSummary: 'Session summary', shortcutsShort: 'keyboard shortcuts',
     markAllPresent: 'All present', saveAttendance: 'Save attendance', saved: 'Attendance saved',
     codePlaceholder: 'Student code, then Enter', byCode: 'By code', shortcuts: 'Shortcuts: P present · A absent · L late · E excused',
     notInGroup: "This student isn't in the group.", addAsGuest: 'Mark as guest', syncing: 'Syncing…', offline: "You're offline — attendance is saved on this device and will sync when you're back online.",
@@ -52,16 +54,22 @@ export const en: Messages = {
     startsIn: 'Starts in {min} min', inProgress: 'In progress', done: 'Done', upcoming: 'Upcoming',
     room: 'Room', noSessionsTitle: 'No sessions today', noSessionsBody: 'Enjoy the quiet day, or review the weekly schedule.', openSchedule: 'Weekly schedule',
     vsYesterday: 'vs yesterday', remind: 'Remind parent',
+    vsLastWeek: 'vs last week',
+    last7Days: 'Last 7 days', receipts: '{count} receipts', monthTarget: 'of monthly target', monthProgress: 'This month',
+    attendanceRate: 'Attendance rate', activeStudents: 'Active students', newThisMonth: '+{count} this month',
+    checkedIn: '{present} of {total} checked in', live: 'Live', followUp: 'need follow-up', notified: 'Parents will be notified',
   },
   auth: {
     title: 'Sign in', subtitle: 'Welcome back to Devora Edu', identifier: 'Email or mobile number',
     password: 'Password', signIn: 'Sign in', forgot: 'Forgot your password?', showPassword: 'Show password',
     hidePassword: 'Hide password', otpTitle: 'Verification code', otpBody: 'Enter the 6-digit code from your authenticator app.',
     verify: 'Verify', secure: 'Your connection is encrypted and your data is protected.',
+    trustEncrypted: 'Encrypted', trust2fa: 'Two-step verification', trustRoles: 'Role-based access',
   },
   parent: {
     greeting: 'Hello, {name}', children: 'Your children', attendedToday: 'Attended today', absentToday: 'Absent today',
     noSessionToday: 'No session today', dueAmount: 'Due', allPaid: 'Nothing overdue', lastGrade: 'Latest grade',
+    todaySummary: 'Today at a glance', totalDue: 'Total due', feesDetails: 'Fee details',
     home: 'Home', attendance: 'Attendance', fees: 'Fees', announcements: 'News', latest: 'Latest announcement',
   },
   states: {

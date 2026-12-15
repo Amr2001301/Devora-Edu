@@ -45,6 +45,9 @@
   --color-info-soft: var(--info-soft);
   --color-focus: var(--focus);
   --color-overlay: var(--overlay);
+  --color-glow-accent: var(--glow-accent);
+  --color-glow-brand: var(--glow-brand);
+  --color-sheen: var(--sheen);
 
   --radius-*: initial;
   --radius-xs: var(--rad-xs);
@@ -63,6 +66,8 @@
   --text-lg: var(--fs-lg);
   --text-xl: var(--fs-xl);
   --text-2xl: var(--fs-2xl);
+  --text-3xl: var(--fs-3xl);
+  --text-4xl: var(--fs-4xl);
 
   --font-weight-*: initial;
   --font-weight-regular: var(--weight-regular);
@@ -72,6 +77,7 @@
   --shadow-*: initial;
   --shadow-sm: var(--elev-sm);
   --shadow-md: var(--elev-md);
+  --shadow-card: var(--elev-card);
   --shadow-lg: var(--shadow);
 
   --font-sans: var(--font);
@@ -101,8 +107,11 @@
     font-weight: var(--weight-semibold);
     line-height: var(--leading-tight);
   }
-  /* Latin headings tighten; Arabic never gets letter-spacing. */
-  :root[lang='en'] h1 { letter-spacing: -0.02em; }
+  /* A themed subtree (e.g. the navy sidebar) re-applies its own ink color. */
+  [data-theme] { color: var(--ink); }
+  /* Latin headings tighten (Devora site: about -0.045em on display); Arabic never gets letter-spacing. */
+  :root[lang='en'] h1, :root[lang='en'] h2, :root[lang='en'] .display { letter-spacing: -0.03em; }
+  :root[lang='en'] .display-xl { letter-spacing: -0.045em; }
   :root[lang='ar'] * { letter-spacing: 0; }
   :focus-visible {
     outline: 2px solid var(--focus);
@@ -110,7 +119,59 @@
     border-radius: var(--rad-xs);
   }
   ::selection { background: var(--accent-soft); }
-  .tabular { font-variant-numeric: tabular-nums; }
+  /* Numbers read crisper in Inter (Arabic glyphs inside still fall back to Plex Arabic). */
+  .tabular { font-family: var(--font-en); font-variant-numeric: tabular-nums; }
+}
+
+/* Small label above a value or section ("eyebrow"). Latin gets caps + tracking, Arabic stays plain. */
+@utility eyebrow {
+  font-size: var(--fs-xs);
+  font-weight: var(--weight-medium);
+  color: var(--ink2);
+  &:where(:root[lang='en'] *) { text-transform: uppercase; letter-spacing: 0.08em; }
+}
+
+/* Raised surface: soft deep shadow + 1px inner top highlight. */
+@utility surface {
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 var(--sheen), var(--elev-card);
+}
+
+/* Hero / brand panels: calm accent + brand glows over the base surface (Devora "premium" texture). */
+@utility surface-hero {
+  background:
+    radial-gradient(60% 90% at 100% 0%, var(--glow-brand), transparent 70%),
+    radial-gradient(55% 80% at 0% 100%, var(--glow-accent), transparent 70%),
+    var(--bg2);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 var(--sheen), var(--shadow);
+}
+
+/* Very faint grid texture that fades out; purely decorative. */
+@utility texture-grid {
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(70% 60% at 50% 0%, black, transparent);
+}
+
+/* Top-of-page wash behind the content area. */
+@utility page-wash {
+  background:
+    radial-gradient(50% 320px at 85% 0%, var(--glow-brand), transparent),
+    radial-gradient(40% 280px at 15% 0%, var(--glow-accent), transparent),
+    var(--bg);
+}
+
+/* Primary button sheen: a subtle top-down light on filled buttons. */
+@utility btn-sheen {
+  background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.14), transparent 60%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 1px 2px var(--line2),
+    0 10px 24px -12px color-mix(in srgb, var(--accent) 70%, transparent);
 }
 
 @utility transition-base {

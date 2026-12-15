@@ -21,13 +21,16 @@ export function LogoMark({ size = 30, className }: { size?: number; className?: 
     img.onerror = () => { crystalAvailable = false; };
     img.src = CRYSTAL;
   }, []);
+  // Until the transparent crystal file is added, render nothing rather than an empty navy box
+  // (an empty tile reads as a broken image). The wordmark carries the brand meanwhile.
+  if (!available) return null;
   return (
     <span
       aria-hidden
       className={cn('inline-flex shrink-0 items-center justify-center overflow-hidden border border-line2 bg-logo-tile', className)}
       style={{ width: size, height: size, borderRadius: size <= 40 ? 8 : Math.round(size * 0.24) }}
     >
-      {available && <img src={CRYSTAL} alt="" width={size * 0.7} height={size * 0.7} className="object-contain" />}
+      {<img src={CRYSTAL} alt="" width={size * 0.7} height={size * 0.7} className="object-contain" />}
     </span>
   );
 }

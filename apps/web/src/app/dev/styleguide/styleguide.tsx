@@ -71,9 +71,10 @@ export function StyleGuide() {
   return (
     <>
       <DevToolbar />
-      <div className="mx-auto max-w-content px-4 py-10 sm:px-6">
+      <div className="page-wash"><div className="mx-auto max-w-content px-4 py-10 sm:px-6 lg:px-10">
         <header className="mb-10">
-          <h1 className="text-2xl font-semibold">{t.dev.styleguide}</h1>
+          <p className="eyebrow">Devora Edu · Design system</p>
+          <h1 className="display mt-2 text-2xl font-semibold sm:text-3xl">{t.dev.styleguide}</h1>
           <p className="mt-2 max-w-2xl text-ink2">
             {locale === 'ar'
               ? 'كل المكوّنات بكل حالاتها، مبنية على tokens هوية Devora. غيّر اللغة والمظهر من فوق لمراجعة كل التركيبات.'
@@ -284,7 +285,7 @@ export function StyleGuide() {
             </Card>
           </Section>
         </div>
-      </div>
+      </div></div>
     </>
   );
 }

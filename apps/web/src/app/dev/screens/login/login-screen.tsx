@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { CircleAlert, Eye, EyeOff, Languages, LockKeyhole, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { CircleAlert, Eye, EyeOff, KeyRound, Languages, LockKeyhole, Moon, ShieldCheck, Sun, UsersRound } from 'lucide-react';
 import { usePrefs } from '@/components/providers';
 import { MockBanner } from '@/components/dev/mock-banner';
 import { Logo, LogoMark } from '@/components/brand/logo';
@@ -38,24 +38,27 @@ export function LoginScreen({ state }: { state?: string }) {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-bg">
+    <div className="page-wash relative isolate flex min-h-dvh flex-col overflow-hidden">
       <MockBanner />
-      <div className="grid flex-1 lg:grid-cols-2">
-        <div className="flex flex-col px-6 py-6 sm:px-12">
-          <div className="flex items-center justify-between">
-            <Logo />
-            <div className="flex gap-1">
-              <IconButton label={t.header.language} icon={<Languages className="size-5" />} onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')} />
-              <IconButton label={t.header.theme} icon={theme === 'light' ? <Moon className="size-5" /> : <Sun className="size-5" />} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} />
-            </div>
-          </div>
+      <div aria-hidden className="texture-grid pointer-events-none absolute inset-0 -z-10" />
 
-          <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">
+      <header className="flex items-center justify-between px-6 py-5 sm:px-10">
+        <Logo />
+        <div className="flex gap-1">
+          <IconButton label={t.header.language} icon={<Languages className="size-5" />} onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')} />
+          <IconButton label={t.header.theme} icon={theme === 'light' ? <Moon className="size-5" /> : <Sun className="size-5" />} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} />
+        </div>
+      </header>
+
+      <main className="flex flex-1 items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md">
+          <div className="surface rounded-3xl p-8 sm:p-10">
             {step === 'password' ? (
               <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-                <div>
-                  <h1 className="text-2xl font-semibold">{t.auth.title}</h1>
-                  <p className="mt-1 text-ink2">{t.auth.subtitle}</p>
+                <div className="mb-2 flex flex-col items-center text-center">
+                  <LogoMark size={48} className="mb-5" />
+                  <h1 className="display text-2xl font-semibold">{t.auth.title}</h1>
+                  <p className="mt-2 text-ink2">{t.auth.subtitle}</p>
                 </div>
                 {error && (
                   <div role="alert" className="flex items-start gap-2 rounded-md bg-danger-soft p-3 text-sm text-danger">
@@ -76,9 +79,9 @@ export function LoginScreen({ state }: { state?: string }) {
               </form>
             ) : (
               <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-5">
-                <span className="flex size-12 items-center justify-center rounded-lg bg-accent-soft text-accent-strong"><ShieldCheck aria-hidden className="size-6" /></span>
-                <div>
-                  <h1 className="text-2xl font-semibold">{t.auth.otpTitle}</h1>
+                <span className="mx-auto flex size-12 items-center justify-center rounded-lg bg-accent-soft text-accent-strong"><ShieldCheck aria-hidden className="size-6" /></span>
+                <div className="text-center">
+                  <h1 className="display text-2xl font-semibold">{t.auth.otpTitle}</h1>
                   <p className="mt-1 text-ink2">{t.auth.otpBody}</p>
                 </div>
                 <fieldset>
@@ -95,7 +98,7 @@ export function LoginScreen({ state }: { state?: string }) {
                         autoComplete={i === 0 ? 'one-time-code' : 'off'}
                         aria-label={`${i + 1}`}
                         autoFocus={i === 0}
-                        className="tabular h-14 w-12 rounded-md border border-line2 bg-card text-center text-xl font-semibold text-ink focus:border-focus focus:outline-none focus:ring-3 focus:ring-focus/20"
+                        className="tabular h-14 w-12 rounded-md border border-line2 bg-card text-center text-xl font-semibold text-ink shadow-sm focus:border-focus focus:outline-none focus:ring-3 focus:ring-focus/20"
                       />
                     ))}
                   </div>
@@ -105,20 +108,15 @@ export function LoginScreen({ state }: { state?: string }) {
               </form>
             )}
           </div>
-
-          <p className="flex items-center justify-center gap-2 text-xs text-ink2"><LockKeyhole aria-hidden className="size-3.5" />{t.auth.secure}</p>
+          <ul className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-ink2">
+            <li className="flex items-center gap-1.5"><LockKeyhole aria-hidden className="size-3.5 text-accent" />{t.auth.trustEncrypted}</li>
+            <li className="flex items-center gap-1.5"><KeyRound aria-hidden className="size-3.5 text-accent" />{t.auth.trust2fa}</li>
+            <li className="flex items-center gap-1.5"><UsersRound aria-hidden className="size-3.5 text-accent" />{t.auth.trustRoles}</li>
+          </ul>
         </div>
+      </main>
 
-        {/* Brand panel stays navy in both themes (Devora pattern for hero areas). */}
-        <div className="relative hidden overflow-hidden bg-logo-tile lg:flex lg:flex-col lg:items-center lg:justify-center" data-theme="dark">
-          <div aria-hidden className="absolute inset-0 opacity-60 [background:radial-gradient(600px_circle_at_30%_20%,var(--accent-soft),transparent_60%),radial-gradient(500px_circle_at_80%_80%,var(--info-soft),transparent_60%)]" />
-          <div className="relative flex flex-col items-center px-12 text-center text-ink">
-            <LogoMark size={96} />
-            <p className="mt-8 text-2xl font-semibold">Devora <span className="text-accent">Edu</span></p>
-            <p className="mt-3 max-w-sm text-ink2">{t.app.tagline}</p>
-          </div>
-        </div>
-      </div>
+      <footer className="px-6 py-6 text-center text-xs text-ink2"><span dir="ltr">© 2026 Devora Software Solutions</span></footer>
     </div>
   );
 }

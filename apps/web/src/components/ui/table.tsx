@@ -45,17 +45,17 @@ export function Table<T>({ caption, columns, rows, rowKey, loading, empty, densi
   }
 
   return (
-    <div className="min-w-0 overflow-x-auto rounded-xl border border-line bg-card" aria-busy={loading || undefined}>
+    <div className="surface min-w-0 overflow-x-auto rounded-2xl" aria-busy={loading || undefined}>
       <table className="w-full border-collapse text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-card2 text-ink2">
+        <thead className="text-ink2">
           <tr>
             {columns.map((c) => {
               const active = sort?.key === c.key;
               const ariaSort = active ? (sort!.dir === 'asc' ? 'ascending' : 'descending') : c.sortable ? 'none' : undefined;
               const SortIcon = !active ? ArrowUpDown : sort!.dir === 'asc' ? ArrowUp : ArrowDown;
               return (
-                <th key={c.key} scope="col" aria-sort={ariaSort} className={cn('h-11 whitespace-nowrap px-4 text-start text-xs font-medium', c.numeric && 'text-end', hide(c), c.className)}>
+                <th key={c.key} scope="col" aria-sort={ariaSort} className={cn('eyebrow h-11 whitespace-nowrap border-b border-line px-5 text-start', c.numeric && 'text-end', hide(c), c.className)}>
                   {c.sortable && onSort ? (
                     <button type="button" onClick={() => toggle(c.key)} className={cn('inline-flex items-center gap-1 rounded-xs hover:text-ink', active && 'text-ink')}>
                       {c.header}
@@ -72,7 +72,7 @@ export function Table<T>({ caption, columns, rows, rowKey, loading, empty, densi
             ? Array.from({ length: 6 }, (_, i) => (
                 <tr key={i} className={cn('border-t border-line', rowH)}>
                   {columns.map((c) => (
-                    <td key={c.key} className={cn('px-4', hide(c))}><Skeleton className={cn('h-3.5', c.numeric ? 'ms-auto w-16' : 'w-3/4')} /></td>
+                    <td key={c.key} className={cn('px-5', hide(c))}><Skeleton className={cn('h-3.5', c.numeric ? 'ms-auto w-16' : 'w-3/4')} /></td>
                   ))}
                 </tr>
               ))
@@ -83,10 +83,10 @@ export function Table<T>({ caption, columns, rows, rowKey, loading, empty, densi
                     key={key}
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
                     aria-selected={selectedKey === key || undefined}
-                    className={cn('border-t border-line transition-base', rowH, onRowClick && 'cursor-pointer hover:bg-card2', selectedKey === key && 'bg-accent-soft')}
+                    className={cn('border-t border-line transition-base first:border-t-0 hover:bg-card2/60', rowH, onRowClick && 'cursor-pointer', selectedKey === key && 'bg-accent-soft')}
                   >
                     {columns.map((c) => (
-                      <td key={c.key} className={cn('px-4 text-ink', c.numeric && 'tabular text-end', hide(c), c.className)}>{c.cell(row)}</td>
+                      <td key={c.key} className={cn('px-5 text-ink', c.numeric && 'tabular text-end', hide(c), c.className)}>{c.cell(row)}</td>
                     ))}
                   </tr>
                 );

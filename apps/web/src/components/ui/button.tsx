@@ -26,12 +26,12 @@ const base =
 const variants: Record<ButtonVariant, string> = {
   // The single main action on a screen (Edu accent).
   primary:
-    'bg-accent-strong text-accent-ink shadow-sm hover:-translate-y-px hover:shadow-md data-[force=hover]:-translate-y-px data-[force=hover]:shadow-md active:translate-y-0 data-[force=active]:translate-y-0 disabled:hover:translate-y-0',
+    'btn-sheen bg-accent-strong text-accent-ink hover:-translate-y-px data-[force=hover]:-translate-y-px data-[force=hover]:shadow-md active:translate-y-0 data-[force=active]:translate-y-0 disabled:hover:translate-y-0',
   // Devora's inverted main button, for strong secondary actions.
   neutral:
-    'bg-btn text-btn-ink hover:-translate-y-px data-[force=hover]:-translate-y-px active:translate-y-0 disabled:hover:translate-y-0',
+    'bg-btn text-btn-ink shadow-sm hover:-translate-y-px data-[force=hover]:-translate-y-px active:translate-y-0 disabled:hover:translate-y-0',
   secondary:
-    'border border-line2 bg-card text-ink hover:bg-card2 data-[force=hover]:bg-card2 active:bg-line data-[force=active]:bg-line',
+    'border border-line2 bg-card text-ink shadow-sm hover:bg-card2 data-[force=hover]:bg-card2 active:bg-line data-[force=active]:bg-line',
   ghost: 'text-ink2 hover:bg-card2 hover:text-ink data-[force=hover]:bg-card2 data-[force=hover]:text-ink',
   danger:
     'bg-danger-soft text-danger hover:bg-danger hover:text-card data-[force=hover]:bg-danger data-[force=hover]:text-card',

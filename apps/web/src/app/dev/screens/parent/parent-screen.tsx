@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Bell, CalendarCheck2, CircleCheck, CircleX, House, Megaphone, Wallet } from 'lucide-react';
+import { ArrowRight, Bell, CalendarCheck2, CircleCheck, CircleX, House, Megaphone, Wallet } from 'lucide-react';
 import { usePrefs } from '@/components/providers';
 import { MockBanner } from '@/components/dev/mock-banner';
 import { LogoMark } from '@/components/brand/logo';
@@ -28,21 +28,46 @@ export function ParentScreen() {
       <MockBanner />
       {/* Phone-width column; full screen on real phones. */}
       <div className="relative mx-auto min-h-[calc(100dvh-var(--space-8))] max-w-md bg-bg pb-28 sm:my-6 sm:overflow-hidden sm:rounded-3xl sm:border sm:border-line sm:shadow-lg">
-        <header className="flex items-center justify-between px-5 pb-2 pt-6">
-          <div className="flex items-center gap-3">
-            <LogoMark size={36} />
-            <div>
-              <p className="text-sm text-ink2">{t.app.name}</p>
-              <h1 className="text-xl font-semibold">{f(t.parent.greeting, { name: 'أم يوسف' })}</h1>
+        {/* Navy header in both themes: greeting + the two answers a parent wants first. */}
+        <header data-theme="dark" className="surface-hero relative isolate overflow-hidden rounded-b-3xl px-5 pb-6 pt-6 sm:rounded-t-3xl">
+          <div aria-hidden className="texture-grid pointer-events-none absolute inset-0 -z-10" />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <LogoMark size={36} />
+              <div>
+                <p className="text-sm text-ink2">{t.app.name}</p>
+                <h1 className="text-xl font-semibold text-ink">{f(t.parent.greeting, { name: 'أم يوسف' })}</h1>
+              </div>
+            </div>
+            <IconButton label={t.header.notifications} size="lg" icon={<span className="relative"><Bell className="size-6" /><span aria-hidden className="absolute -end-0.5 -top-0.5 size-2.5 rounded-full bg-danger ring-2 ring-bg2" /></span>} />
+          </div>
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            <div className="rounded-2xl border border-line bg-card/60 p-4 backdrop-blur-xs">
+              <p className="eyebrow">{t.parent.todaySummary}</p>
+              <ul className="mt-2 flex flex-col gap-1.5 text-sm">
+                {CHILDREN.map((c) => (
+                  <li key={c.name} className={cn('flex items-center gap-1.5', c.status === 'present' ? 'text-success' : 'text-danger')}>
+                    {c.status === 'present' ? <CircleCheck aria-hidden className="size-4 shrink-0" /> : <CircleX aria-hidden className="size-4 shrink-0" />}
+                    <span className="truncate text-ink">{c.name.split(' ')[0]}</span>
+                    <span className="truncate">{c.status === 'present' ? t.attendance.present : t.attendance.absent}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="flex flex-col rounded-2xl border border-line bg-card/60 p-4 backdrop-blur-xs">
+              <p className="eyebrow">{t.parent.totalDue}</p>
+              <p className="display tabular mt-1.5 text-xl font-semibold text-ink">{money(CHILDREN.reduce((sum, c) => sum + c.due, 0))}</p>
+              <a href="#fees" className="mt-auto inline-flex items-center gap-1 pt-2 text-sm font-medium text-accent">
+                {t.parent.feesDetails}<ArrowRight aria-hidden className="flip-rtl size-4" />
+              </a>
             </div>
           </div>
-          <IconButton label={t.header.notifications} size="lg" icon={<Bell className="size-6" />} />
         </header>
 
-        <main className="flex flex-col gap-4 px-5 pt-4">
-          <h2 className="text-md font-medium text-ink2">{t.parent.children}</h2>
+        <main className="flex flex-col gap-4 px-5 pt-6">
+          <h2 className="eyebrow">{t.parent.children}</h2>
           {CHILDREN.map((c) => (
-            <Card key={c.name} className="rounded-2xl">
+            <Card key={c.name} className="rounded-3xl">
               <div className="flex items-center gap-3">
                 <Avatar name={c.name} size="lg" />
                 <div className="min-w-0 flex-1">
@@ -51,11 +76,11 @@ export function ParentScreen() {
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3">
-                <div className={cn('rounded-xl p-3', c.status === 'present' ? 'bg-success-soft text-success' : c.status === 'absent' ? 'bg-danger-soft text-danger' : 'bg-card2 text-ink2')}>
+                <div className={cn('rounded-xl border p-3', c.status === 'present' ? 'border-success/20 bg-success-soft text-success' : c.status === 'absent' ? 'border-danger/20 bg-danger-soft text-danger' : 'border-line bg-card2 text-ink2')}>
                   {c.status === 'present' ? <CircleCheck aria-hidden className="size-6" /> : <CircleX aria-hidden className="size-6" />}
                   <p className="mt-2 text-md font-semibold">{c.status === 'present' ? t.parent.attendedToday : c.status === 'absent' ? t.parent.absentToday : t.parent.noSessionToday}</p>
                 </div>
-                <div className={cn('rounded-xl p-3', c.due ? 'bg-warning-soft text-warning' : 'bg-card2 text-ink2')}>
+                <div className={cn('rounded-xl border p-3', c.due ? 'border-warning/20 bg-warning-soft text-warning' : 'border-line bg-card2 text-ink2')}>
                   <Wallet aria-hidden className="size-6" />
                   <p className="tabular mt-2 text-md font-semibold">{c.due ? `${t.parent.dueAmount} ${money(c.due)}` : t.parent.allPaid}</p>
                 </div>

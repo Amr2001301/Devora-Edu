@@ -6,6 +6,7 @@ import { usePrefs } from '@/components/providers';
 import { ScreenFrame, parseState } from '@/components/dev/screen-frame';
 import { PageHeader } from '@/components/shell/app-shell';
 import { Avatar, Badge, Button, Card, CardHeader, Checkbox, EmptyState, Input, Modal, Select, useToast } from '@/components/ui';
+import { CENTER } from '@/mock/data';
 import { DUE_ITEMS, STUDENTS } from '@/mock/data';
 import { cn } from '@/lib/cn';
 
@@ -30,29 +31,30 @@ export function CollectScreen({ state }: { state?: string }) {
 
   return (
     <ScreenFrame mobileTitle={t.money.collectPayment}>
-      <PageHeader title={t.money.collectPayment} />
+      <PageHeader eyebrow={`${t.nav.finance} · ${CENTER.branches[0]!.name}`} title={t.money.collectPayment} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="flex flex-col gap-6 lg:col-span-8">
           <Card>
             <Input label={t.students.title} iconStart={<Search />} placeholder={t.students.searchPlaceholder} defaultValue={student.code} ltr />
-            <div className="mt-4 flex items-center gap-4 rounded-lg bg-card2 p-4">
+            <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl border border-line bg-card2 p-4">
               <Avatar name={student.name} size="lg" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-lg font-semibold">{student.name}</p>
                 <p className="text-sm text-ink2"><span dir="ltr" className="tabular">{student.code}</span> · {student.grade[locale]}</p>
                 <p className="text-sm text-ink2">{student.parentName} · <span dir="ltr" className="tabular">{student.parentPhone}</span></p>
               </div>
+              {student.balance > 0 && <Badge tone="danger" icon={<CircleAlert aria-hidden />}>{t.money.overdue} · <span className="tabular">{money(student.balance)}</span></Badge>}
             </div>
           </Card>
 
           <Card>
-            <CardHeader title={t.money.due} description={locale === 'ar' ? 'الأقدم متحدد تلقائيًا' : 'Oldest items are pre-selected'} />
+            <CardHeader icon={<Wallet />} title={t.money.due} description={locale === 'ar' ? 'الأقدم متحدد تلقائيًا' : 'Oldest items are pre-selected'} />
             {items.length === 0 ? (
               <EmptyState kind="money" className="py-6" title={t.money.noDue} />
             ) : (
               <ul className="flex flex-col divide-y divide-line">
                 {items.map((i) => (
-                  <li key={i.id} className={cn('flex items-center gap-3 py-3', selected.has(i.id) && 'text-ink')}>
+                  <li key={i.id} className={cn('flex items-center gap-3 py-3.5', selected.has(i.id) && 'text-ink')}>
                     <Checkbox label={i.label[locale]} hideLabel checked={selected.has(i.id)} onChange={() => toggle(i.id)} />
                     <span className="min-w-0 flex-1 text-sm font-medium">{i.label[locale]}</span>
                     {i.overdue && <Badge size="sm" tone="danger" icon={<CircleAlert aria-hidden />}>{t.money.overdue}</Badge>}
@@ -65,7 +67,7 @@ export function CollectScreen({ state }: { state?: string }) {
         </div>
 
         <Card className="h-fit lg:sticky lg:top-24 lg:col-span-4">
-          <CardHeader title={t.money.receipt} description={date(new Date('2026-12-15T12:00:00Z'))} />
+          <CardHeader icon={<Receipt />} title={t.money.receipt} description={<>{date(new Date('2026-12-15T12:00:00Z'))} · <span dir="ltr" className="tabular">NSR-2026-01047</span></>} />
           <div className="flex flex-col gap-4">
             <Input
               label={t.money.amount}
@@ -78,10 +80,14 @@ export function CollectScreen({ state }: { state?: string }) {
               error={tooMuch ? (locale === 'ar' ? `المبلغ أكبر من المستحق (${money(total)}). اكتب مبلغ أقل.` : `Amount exceeds the due (${money(total)}). Enter a smaller amount.`) : undefined}
             />
             <Select label={t.money.method} options={[{ value: 'cash', label: t.money.cash }]} defaultValue="cash" />
-            <dl className="flex flex-col gap-2 border-t border-line pt-4 text-sm">
-              <div className="flex justify-between"><dt className="text-ink2">{t.money.total}</dt><dd className="tabular">{money(total)}</dd></div>
-              <div className="flex justify-between"><dt className="text-ink2">{t.money.remaining}</dt><dd className="tabular">{money(Math.max(0, total - paid))}</dd></div>
-              <div className="flex justify-between text-lg font-semibold"><dt>{t.money.paid}</dt><dd className="tabular">{money(tooMuch ? 0 : paid)}</dd></div>
+            {/* Totals on a navy surface (both themes): the number the cashier says out loud. */}
+            <dl data-theme="dark" className="surface-hero relative isolate overflow-hidden rounded-xl p-5 text-sm">
+              <div className="flex justify-between"><dt className="text-ink2">{t.money.total}</dt><dd className="tabular text-ink">{money(total)}</dd></div>
+              <div className="mt-2 flex justify-between"><dt className="text-ink2">{t.money.remaining}</dt><dd className="tabular text-ink">{money(Math.max(0, total - paid))}</dd></div>
+              <div className="mt-4 border-t border-dashed border-line2 pt-4">
+                <dt className="eyebrow">{t.money.paid}</dt>
+                <dd className="display tabular mt-1 text-3xl font-semibold text-ink">{money(tooMuch ? 0 : paid)}</dd>
+              </div>
             </dl>
             <Button variant="primary" size="lg" block iconStart={<Wallet className="size-5" />} disabled={total === 0 || tooMuch || paid <= 0} onClick={() => setConfirm(true)}>
               {t.money.confirmCollect}

@@ -22,7 +22,7 @@ export function Badge({ tone = 'neutral', icon, children, className, size = 'md'
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 whitespace-nowrap rounded-full border font-medium [&>svg]:shrink-0',
+        'inline-flex items-center gap-1 whitespace-nowrap rounded-full border font-medium ring-1 ring-current/10 ring-inset [&>svg]:shrink-0',
         size === 'sm' ? 'h-6 px-2 text-xs [&>svg]:size-3' : 'h-7 px-2.5 text-sm [&>svg]:size-3.5',
         tones[tone],
         className,

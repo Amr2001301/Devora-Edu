@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { CalendarCheck2, LogIn, Smartphone, Sun, Users, Wallet } from 'lucide-react';
 import { DevToolbar } from '@/components/dev/dev-toolbar';
 import { usePrefs } from '@/components/providers';
-import { Badge, Card } from '@/components/ui';
+import { Badge, Card, IconTile } from '@/components/ui';
 
 const SCREENS = [
   { id: 'W1', href: '/dev/screens/today', icon: Sun, ar: 'النهارده', en: 'Today', tpl: 'لوحة · Dashboard', states: ['loading', 'empty', 'error'] },
@@ -20,15 +20,16 @@ export default function ScreensIndex() {
   return (
     <>
       <DevToolbar />
-      <main className="mx-auto max-w-5xl px-6 py-10">
-        <h1 className="text-2xl font-semibold">{t.dev.screens}</h1>
+      <main className="page-wash min-h-dvh"><div className="mx-auto max-w-5xl px-6 py-12">
+        <p className="eyebrow">Devora Edu · Wireframes</p>
+        <h1 className="display mt-2 text-2xl font-semibold sm:text-3xl">{t.dev.screens}</h1>
         <p className="mt-2 text-ink2">{t.dev.mockNotice}</p>
         <ul className="mt-8 grid gap-4 sm:grid-cols-2">
           {SCREENS.map((s) => (
             <li key={s.id}>
               <Card className="h-full transition-base hover:shadow-md">
                 <div className="flex items-start gap-4">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent-strong"><s.icon aria-hidden className="size-5" /></span>
+                  <IconTile tone="accent"><s.icon /></IconTile>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-ink2"><bdi dir="ltr">{s.id} · {s.tpl}</bdi></p>
                     <Link href={s.href} className="mt-0.5 block text-md font-semibold text-ink hover:text-brand">{locale === 'ar' ? s.ar : s.en}</Link>
@@ -45,7 +46,7 @@ export default function ScreensIndex() {
             </li>
           ))}
         </ul>
-      </main>
+      </div></main>
     </>
   );
 }

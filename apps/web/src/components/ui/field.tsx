@@ -39,7 +39,7 @@ export function Field({ label, hint, error, required, optionalLabel, className, 
 
 /** Shared look for text-like controls (input, select, date trigger). */
 export const controlClass =
-  'h-[var(--control-md)] w-full rounded-sm border border-line2 bg-card px-3 text-md text-ink transition-base ' +
+  'h-[var(--control-md)] w-full rounded-sm border border-line2 bg-card px-3.5 text-md text-ink shadow-sm transition-base ' +
   'placeholder:text-ink2 hover:border-ink3 data-[force=hover]:border-ink3 ' +
   'focus:border-focus focus:outline-none focus:ring-3 focus:ring-focus/20 data-[force=focus]:border-focus data-[force=focus]:ring-3 data-[force=focus]:ring-focus/20 ' +
   'disabled:cursor-not-allowed disabled:bg-card2 disabled:text-ink2 disabled:opacity-70 ' +

@@ -84,7 +84,20 @@ export const DUE_ITEMS: DueItem[] = [
   { id: 'd3', label: { ar: 'مذكرة المراجعة النهائية', en: 'Final revision booklet' }, amount: 12000, overdue: false },
 ];
 
-export const KPIS = { collectedToday: 1845000, collectedYesterday: 1520000, absencesToday: 7, overdueStudents: 23, overdueTotal: 1260000 };
+export const KPIS = {
+  collectedToday: 1845000, collectedYesterday: 1520000, receiptsToday: 42, absencesToday: 7, overdueStudents: 23, overdueTotal: 1260000,
+  attendanceRate: 0.87, activeStudents: 412, newThisMonth: 18,
+  monthCollected: 28400000, monthTarget: 36000000,
+  /** Last 7 days (oldest → today), piasters. */
+  week: [1210000, 1480000, 990000, 1655000, 1390000, 1520000, 1845000],
+  /** Last 8 weeks (oldest → this week) for the KPI strip, plus last week's value for the delta. */
+  trend: {
+    attendance: [0.81, 0.83, 0.8, 0.84, 0.85, 0.83, 0.86, 0.87],
+    absences: [12, 10, 11, 9, 10, 8, 9, 7],
+    overdue: [1840000, 1710000, 1650000, 1590000, 1480000, 1420000, 1350000, 1260000],
+    active: [371, 378, 384, 389, 395, 401, 406, 412],
+  },
+};
 
 export interface MockChild { name: string; grade: L; status: 'present' | 'absent' | 'none'; due: number; lastGrade?: { subject: L; score: number; max: number }; next: L }
 export const CHILDREN: MockChild[] = [

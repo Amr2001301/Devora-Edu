@@ -15,6 +15,7 @@ export const ar = {
     today: 'النهارده', attendance: 'الحضور', students: 'الطلاب', groups: 'المجموعات', finance: 'المالية',
     teachers: 'المدرسين', reports: 'التقارير', settings: 'الإعدادات', menu: 'القايمة الرئيسية',
     collapse: 'طي القايمة', expand: 'فتح القايمة',
+    groupDaily: 'اليوم', groupMoney: 'الحسابات', groupManage: 'الإدارة', switchBranch: 'تغيير الفرع', newNotifications: 'فيه إشعارات جديدة',
   },
   header: {
     search: 'ابحث عن طالب، مجموعة، أو إيصال…', searchShort: 'بحث', notifications: 'الإشعارات',
@@ -27,6 +28,7 @@ export const ar = {
   },
   attendance: {
     present: 'حاضر', absent: 'غائب', late: 'متأخر', excused: 'بعذر', unmarked: 'لسه',
+    liveSummary: 'ملخص الحصة', shortcutsShort: 'اختصارات الكيبورد',
     markAllPresent: 'الكل حاضر', saveAttendance: 'حفظ الحضور', saved: 'تم تسجيل الحضور',
     codePlaceholder: 'كود الطالب ثم Enter', byCode: 'بالكود', shortcuts: 'اختصارات: ح حاضر · غ غائب · ت متأخر · ع بعذر',
     notInGroup: 'الطالب ده مش في المجموعة.', addAsGuest: 'تسجيل كضيف', syncing: 'جاري المزامنة…', offline: 'مفيش نت — الحضور متسجّل على الجهاز وهيتبعت أول ما النت يرجع.',
@@ -54,16 +56,22 @@ export const ar = {
     startsIn: 'بتبدأ كمان {min} دقيقة', inProgress: 'شغّالة دلوقتي', done: 'خلصت', upcoming: 'جاية',
     room: 'قاعة', noSessionsTitle: 'مفيش حصص النهارده', noSessionsBody: 'استمتع باليوم الهادي، أو راجع جدول الأسبوع.', openSchedule: 'جدول الأسبوع',
     vsYesterday: 'عن امبارح', remind: 'تذكير ولي الأمر',
+    vsLastWeek: 'عن الأسبوع اللي فات',
+    last7Days: 'آخر 7 أيام', receipts: '{count} إيصال', monthTarget: 'من هدف الشهر', monthProgress: 'تحصيل الشهر',
+    attendanceRate: 'نسبة الحضور', activeStudents: 'طلاب منتظمين', newThisMonth: '+{count} الشهر ده',
+    checkedIn: '{present} من {total} سجّلوا حضور', live: 'مباشر', followUp: 'محتاجين متابعة', notified: 'أولياء الأمور هيوصلهم إشعار',
   },
   auth: {
     title: 'تسجيل الدخول', subtitle: 'أهلًا بيك تاني في Devora Edu', identifier: 'البريد أو رقم الموبايل',
     password: 'كلمة المرور', signIn: 'دخول', forgot: 'نسيت كلمة المرور؟', showPassword: 'إظهار كلمة المرور',
     hidePassword: 'إخفاء كلمة المرور', otpTitle: 'كود التحقق', otpBody: 'اكتب الكود المكوّن من 6 أرقام من تطبيق المصادقة.',
     verify: 'تحقق', secure: 'الاتصال مشفّر، وبياناتك محمية.',
+    trustEncrypted: 'اتصال مشفّر', trust2fa: 'تحقق بخطوتين', trustRoles: 'صلاحيات لكل دور',
   },
   parent: {
     greeting: 'أهلًا يا {name}', children: 'أولادك', attendedToday: 'حضر النهارده', absentToday: 'غاب النهارده',
     noSessionToday: 'مفيش حصة النهارده', dueAmount: 'عليه', allPaid: 'مفيش متأخرات', lastGrade: 'آخر درجة',
+    todaySummary: 'ملخص النهارده', totalDue: 'إجمالي المستحق', feesDetails: 'تفاصيل المصروفات',
     home: 'الرئيسية', attendance: 'الحضور', fees: 'المصروفات', announcements: 'الإعلانات', latest: 'آخر إعلان',
   },
   states: {
