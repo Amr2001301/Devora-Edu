@@ -2,7 +2,7 @@
 
 SaaS platform for Egyptian tutoring centers ("سناتر") and independent teachers.
 Company: Devora Software Solutions. Product plan (Arabic): `docs/PLAN.md`. Design system: `docs/DESIGN.md`. UX process: `docs/UX.md`.
-Brand: full Devora identity (same logo, fonts, tokens, components as Devora Clinic/HR/Real Estate); only `--accent` is Edu-specific. Source of truth: `docs/brand/DEVORA_TOKENS.md`; logo files in `assets/brand/` (use as-is, never design a new logo).
+Brand: full Devora identity (same logo, fonts, tokens, components as Devora Clinic/HR/Real Estate); only `--accent` is Edu-specific. Source of truth: `docs/brand/DEVORA_TOKENS.md`; logo: transparent `assets/brand/crystal.png` inside a navy rounded tile (header: 30×30, radius 8, bg `#0a0f1c`, 1px `--line2` border; same idea larger for app icon/splash). Never design a new logo.
 
 ## Working agreement
 
