@@ -97,4 +97,26 @@ Periodic jobs: `@nestjs/schedule` + a lock (Postgres advisory lock) so they neve
 
 ## Commands
 
-(To be filled in once the monorepo is scaffolded in Slice 1.)
+```bash
+pnpm install
+docker compose up -d postgres                       # local Postgres 16 (dev + test DBs)
+pnpm typecheck                                      # all packages
+pnpm test                                           # unit tests (no DB)
+pnpm test:e2e                                       # e2e on real Postgres; DATABASE_URL defaults to local devora_edu_test
+pnpm --filter @devora/api exec prisma migrate dev --name <change>   # new migration
+pnpm --filter @devora/api dev                       # API on :4000
+pnpm --filter @devora/api seed:admin -- --email <e> --name <n>      # platform admin (random one-time password)
+```
+
+## How the API enforces the rules (where to look)
+
+- Access decorators (`@Public`, `@Authenticated`, `@Roles`, `@PlatformAdmin`, `@AllowIncomplete`): `apps/api/src/common/auth/decorators.ts`.
+- Global guard (session/user/membership/center re-read every request, 2FA + password-change gates): `common/auth/auth.guard.ts`.
+- Center selection: `X-Center-Id` header on `@Roles` routes.
+- Tenant context (AsyncLocalStorage) + `withoutTenant()` / `withTenant()`: `common/tenancy/tenant-context.ts`. They await inside the scope because Prisma queries are lazy.
+- Tenant Prisma extension + `TENANT_MODELS` / `APPEND_ONLY_MODELS` / `NO_HARD_DELETE_MODELS`: `common/tenancy/`.
+- Cross-tenant references use composite FKs `(centerId, id)` in `schema.prisma`.
+- Static rule tests (model classification, no Prisma in controllers, TENANT-SAFE raw SQL, `withoutTenant` allow-list, Errors only, no Float/Decimal): `apps/api/src/architecture.spec.ts`.
+- New center-scoped routes are automatically covered by the isolation and anonymous-access e2e sweeps (`test/tenant-isolation.e2e-spec.ts`, `test/access-control.e2e-spec.ts`).
+- Error codes + AR/EN messages: `packages/shared/src/errors.ts`, `packages/shared/src/i18n/`.
+- Scheduled jobs: wrap in `runExclusive()` (`common/jobs/advisory-lock.ts`).
