@@ -12,7 +12,7 @@ function themeBlock(theme: Theme): string {
   const c = colors[theme];
   const lines = (Object.keys(c) as (keyof ColorTokens)[]).map((k) => `  --${kebab(k)}: ${c[k]};`);
   const s = shadows[theme];
-  lines.push(`  --elev-sm: ${s.sm};`, `  --elev-md: ${s.md};`, `  --shadow: ${s.lg};`);
+  lines.push(`  --elev-sm: ${s.sm};`, `  --elev-md: ${s.md};`, `  --elev-card: ${s.card};`, `  --shadow: ${s.lg};`);
   lines.push(`  color-scheme: ${theme};`);
   return lines.join('\n');
 }
@@ -69,7 +69,7 @@ export function renderDart(): string {
     `  static const ${theme} = EduColors(\n${keys.map((k) => `    ${k}: ${dartColor(colors[theme][k])},`).join('\n')}\n  );`;
   const consts = (name: string, obj: Record<string, number>, type = 'double') =>
     `abstract final class ${name} {\n${Object.entries(obj)
-      .map(([k, v]) => `  static const ${type} ${/^\d/.test(k) ? `s${k}` : k.replace(/^(\d)/, 'x$1').replace('2xl', 'xxl').replace('3xl', 'xxxl')} = ${v}${type === 'double' && Number.isInteger(v) ? '.0' : ''};`)
+      .map(([k, v]) => `  static const ${type} ${/^\d/.test(k) ? `s${k}` : k.replace(/^(\d)/, 'x$1').replace('2xl', 'xxl').replace('3xl', 'xxxl').replace('4xl', 'xxxxl')} = ${v}${type === 'double' && Number.isInteger(v) ? '.0' : ''};`)
       .join('\n')}\n}`;
   return `// ${HEADER}
 // ignore_for_file: constant_identifier_names

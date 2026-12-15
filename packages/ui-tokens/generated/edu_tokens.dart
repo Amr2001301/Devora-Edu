@@ -33,6 +33,9 @@ class EduColors {
   final Color infoSoft;
   final Color focus;
   final Color overlay;
+  final Color glowAccent;
+  final Color glowBrand;
+  final Color sheen;
 
   const EduColors({
     required this.bg,
@@ -64,6 +67,9 @@ class EduColors {
     required this.infoSoft,
     required this.focus,
     required this.overlay,
+    required this.glowAccent,
+    required this.glowBrand,
+    required this.sheen,
   });
 
   static const light = EduColors(
@@ -96,6 +102,9 @@ class EduColors {
     infoSoft: Color(0xFFEBEFFF),
     focus: Color(0xFF3B5BFD),
     overlay: Color(0x730B1020),
+    glowAccent: Color(0x240F9D6C),
+    glowBrand: Color(0x1F3B5BFD),
+    sheen: Color(0xB3FFFFFF),
   );
 
   static const dark = EduColors(
@@ -128,6 +137,9 @@ class EduColors {
     infoSoft: Color(0x1F8EA2FF),
     focus: Color(0xFF7D95FF),
     overlay: Color(0x99000000),
+    glowAccent: Color(0x2E4FD1A1),
+    glowBrand: Color(0x337D95FF),
+    sheen: Color(0x0FFFFFFF),
   );
 }
 
@@ -161,6 +173,8 @@ abstract final class EduFontSize {
   static const double lg = 20.0;
   static const double xl = 24.0;
   static const double s2xl = 32.0;
+  static const double s3xl = 40.0;
+  static const double s4xl = 52.0;
 }
 
 abstract final class EduLineHeight {

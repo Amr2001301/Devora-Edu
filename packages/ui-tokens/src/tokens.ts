@@ -28,6 +28,11 @@ export interface ColorTokens {
   info: string; infoSoft: string;
   focus: string;
   overlay: string;
+  /** Soft radial glows for hero/brand surfaces (Devora "calm gradients"). Decorative only. */
+  glowAccent: string;
+  glowBrand: string;
+  /** 1px top highlight on raised surfaces (inner sheen). Decorative only. */
+  sheen: string;
 }
 
 export const colors: Record<Theme, ColorTokens> = {
@@ -46,6 +51,7 @@ export const colors: Record<Theme, ColorTokens> = {
     info: '#2f4de6', infoSoft: '#ebefff',
     focus: '#3b5bfd',
     overlay: 'rgba(11,16,32,.45)',
+    glowAccent: 'rgba(15,157,108,.14)', glowBrand: 'rgba(59,91,253,.12)', sheen: 'rgba(255,255,255,.7)',
   },
   dark: {
     bg: '#05070c', bg2: '#080b13', card: '#0a0e18', card2: '#070a12',
@@ -62,16 +68,19 @@ export const colors: Record<Theme, ColorTokens> = {
     info: '#8ea2ff', infoSoft: 'rgba(142,162,255,.12)',
     focus: '#7d95ff',
     overlay: 'rgba(0,0,0,.6)',
+    glowAccent: 'rgba(79,209,161,.18)', glowBrand: 'rgba(125,149,255,.20)', sheen: 'rgba(255,255,255,.06)',
   },
 };
 
-export const shadows: Record<Theme, { sm: string; md: string; lg: string }> = {
+export const shadows: Record<Theme, { sm: string; md: string; lg: string; card: string }> = {
   light: {
+    card: '0 1px 2px rgba(15,23,42,.04), 0 12px 32px -18px rgba(15,23,42,.14)',
     sm: '0 1px 2px rgba(15,23,42,.06)',
     md: '0 8px 24px -12px rgba(15,23,42,.18)',
     lg: '0 40px 80px -40px rgba(15,23,42,.35)',
   },
   dark: {
+    card: '0 1px 2px rgba(0,0,0,.5), 0 16px 40px -20px rgba(0,0,0,.8)',
     sm: '0 1px 2px rgba(0,0,0,.4)',
     md: '0 12px 32px -12px rgba(0,0,0,.6)',
     lg: '0 50px 100px -50px rgba(0,0,0,.9)',
@@ -85,7 +94,8 @@ export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 14
 export const radius = { xs: 8, sm: 10, md: 12, lg: 14, xl: 18, '2xl': 22, '3xl': 28, pill: 99 } as const;
 
 /** Type scale (px) and line heights. Arabic needs taller lines than Latin. */
-export const fontSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 24, '2xl': 32 } as const;
+/** `3xl`/`4xl` are display sizes for hero numbers and page greetings. */
+export const fontSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 24, '2xl': 32, '3xl': 40, '4xl': 52 } as const;
 export const lineHeight = { tight: 1.25, normal: 1.6, relaxed: 1.75 } as const;
 export const fontWeight = { regular: 400, medium: 500, semibold: 600 } as const;
 export const fonts = {
