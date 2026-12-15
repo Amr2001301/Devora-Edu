@@ -5,7 +5,7 @@ import { DEVICES, LOCALES, SCREENS, THEMES, setPrefs, trackErrors } from './help
 const PAGES = [
   '/dev/styleguide',
   ...SCREENS.map((s) => `/dev/screens/${s}`),
-  '/dev/screens/settings?tab=center',
+  '/dev/screens/settings?tab=general',
   '/dev/screens/settings?tab=plan',
   '/dev/screens/settings?state=limit',
   '/dev/screens/settings?state=empty',
@@ -90,24 +90,39 @@ test('overdue follow-up: one-tap call and WhatsApp links, reminder marks the row
 
 test('settings: add a room with validation, then deactivate a branch', async ({ page }) => {
   await page.goto('/dev/screens/settings');
-  const card = page.locator('h3', { hasText: 'فرع مدينة نصر' }).locator('xpath=ancestor::div[contains(@class,"surface")][1]');
-  await card.getByRole('button', { name: 'قاعة جديدة' }).click();
+  const detail = page.getByRole('region', { name: 'فرع مدينة نصر' });
+  await detail.getByRole('button', { name: 'قاعة جديدة' }).click();
   const dialog = page.getByRole('dialog', { name: 'قاعة جديدة' });
   await dialog.getByLabel('اسم القاعة').fill('  قاعة   1 ');
   await dialog.getByLabel('عدد الكراسي').fill('0');
   await dialog.getByRole('button', { name: 'حفظ' }).click();
-  await expect(dialog.getByText('الاسم ده مستخدم قبل كده')).toBeVisible();
   await expect(dialog.getByText('اكتب رقم من 1 لـ 1000.')).toBeVisible();
-  await dialog.getByLabel('اسم القاعة').fill('قاعة 6');
   await dialog.getByLabel('عدد الكراسي').fill('50');
   await dialog.getByRole('button', { name: 'حفظ' }).click();
+  await expect(dialog.getByText('الاسم ده مستخدم قبل كده')).toBeVisible();
+  await dialog.getByLabel('اسم القاعة').fill('قاعة 6');
+  await dialog.getByRole('button', { name: 'حفظ' }).click();
   await expect(dialog).toBeHidden();
-  await expect(card.getByText('قاعة 6')).toBeVisible();
+  await expect(detail.getByRole('cell', { name: 'قاعة 6', exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'إيقاف — فرع المعادي' }).click();
+  await page.getByRole('navigation', { name: 'قايمة الفروع' }).getByRole('button', { name: /فرع المعادي/ }).click();
+  const maadi = page.getByRole('region', { name: 'فرع المعادي' });
+  await maadi.getByRole('button', { name: 'إيقاف', exact: true }).click();
   const confirm = page.getByRole('dialog', { name: 'إيقاف فرع المعادي؟' });
-  await confirm.getByRole('button', { name: 'إيقاف' }).click();
+  await confirm.getByRole('button', { name: 'إيقاف', exact: true }).click();
   await expect(page.getByText('اتوقف فرع المعادي')).toBeVisible();
+  await expect(maadi.getByRole('button', { name: 'تفعيل', exact: true })).toBeEnabled();
+});
+
+test('settings: unsaved changes bar appears, and discard restores the form', async ({ page }) => {
+  await page.goto('/dev/screens/settings?tab=general');
+  const name = page.getByLabel('اسم السنتر');
+  await name.fill('سنتر جديد');
+  const bar = page.getByRole('region', { name: 'عندك تغييرات مش محفوظة' });
+  await expect(bar).toBeVisible();
+  await bar.getByRole('button', { name: 'تجاهل' }).click();
+  await expect(bar).toBeHidden();
+  await expect(name).toHaveValue('سنتر النخبة التعليمي');
 });
 
 test('settings: at the plan limit, adding a branch is blocked with an explanation', async ({ page }) => {

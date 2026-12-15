@@ -14,7 +14,11 @@ export interface TabItem {
  * Pill tabs (WAI-ARIA tabs pattern). Arrow keys follow reading direction:
  * in RTL, ArrowLeft moves to the next tab.
  */
-export function Tabs({ items, value, onChange, label, panel }: { items: TabItem[]; value: string; onChange: (id: string) => void; label: string; panel?: ReactNode }) {
+export function Tabs({ items, value, onChange, label, panel, variant = 'pill' }: {
+  items: TabItem[]; value: string; onChange: (id: string) => void; label: string; panel?: ReactNode;
+  /** pill: segmented control; underline: page-level section navigation. */
+  variant?: 'pill' | 'underline';
+}) {
   const base = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const enabled = items.filter((i) => !i.disabled);
@@ -38,7 +42,14 @@ export function Tabs({ items, value, onChange, label, panel }: { items: TabItem[
 
   return (
     <div>
-      <div role="tablist" aria-label={label} onKeyDown={onKey} className="inline-flex max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-card2 p-1">
+      <div
+        role="tablist"
+        aria-label={label}
+        onKeyDown={onKey}
+        className={variant === 'pill'
+          ? 'inline-flex max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-card2 p-1'
+          : 'flex max-w-full gap-6 overflow-x-auto border-b border-line'}
+      >
         {items.map((item, i) => {
           const selected = item.id === value;
           return (
@@ -54,8 +65,13 @@ export function Tabs({ items, value, onChange, label, panel }: { items: TabItem[
               disabled={item.disabled}
               onClick={() => onChange(item.id)}
               className={cn(
-                'inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-medium transition-base disabled:opacity-40',
-                selected ? 'bg-card text-ink shadow-sm' : 'text-ink2 hover:text-ink',
+                'inline-flex items-center gap-2 whitespace-nowrap text-sm font-medium transition-base disabled:opacity-40',
+                variant === 'pill'
+                  ? cn('h-9 rounded-full px-4', selected ? 'bg-card text-ink shadow-sm' : 'text-ink2 hover:text-ink')
+                  : cn(
+                      'relative -mb-px h-12 border-b-2 px-0.5',
+                      selected ? 'border-accent text-ink' : 'border-transparent text-ink2 hover:border-line2 hover:text-ink',
+                    ),
               )}
             >
               {item.label}
@@ -67,7 +83,7 @@ export function Tabs({ items, value, onChange, label, panel }: { items: TabItem[
         })}
       </div>
       {panel && (
-        <div role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${value}`} className="mt-4" tabIndex={0}>
+        <div role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${value}`} className={variant === 'pill' ? 'mt-4' : 'mt-8'} tabIndex={0}>
           {panel}
         </div>
       )}
