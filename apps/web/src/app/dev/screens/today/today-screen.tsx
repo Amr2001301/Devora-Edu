@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { usePrefs } from '@/components/providers';
 import { ScreenFrame, parseState } from '@/components/dev/screen-frame';
-import { Avatar, Badge, Button, Card, CardHeader, EmptyState, IconTile, Meter, ProgressRing, Skeleton, Sparkline } from '@/components/ui';
+import { Avatar, Badge, Button, Card, CardHeader, EmptyState, Meter, ProgressRing, Skeleton, Sparkline } from '@/components/ui';
 import { KPIS, STUDENTS, TODAY_SESSIONS, CENTER, CURRENT_USER, type MockSession } from '@/mock/data';
 import { cn } from '@/lib/cn';
 
@@ -128,13 +128,17 @@ export function TodayScreen({ state }: { state?: string }) {
             )}
           </Card>
 
-          {/* KPI cards: one card per metric. */}
-          <section aria-label={t.today.vsLastWeek} className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:col-span-12 lg:grid-cols-4 lg:gap-6">
-            <Kpi loading={loading} icon={<UserCheck />} label={t.today.attendanceRate} series={KPIS.trend.attendance} format={(v) => `${num(Math.round(v * 100))}%`} good="up" tone="accent" />
-            <Kpi loading={loading} icon={<UserX />} label={t.today.absences} series={KPIS.trend.absences} format={(v) => num(v)} good="down" tone="danger" caption={t.today.notified} />
-            <Kpi loading={loading} icon={<Wallet />} label={t.money.overdue} series={KPIS.trend.overdue} format={(v) => money(v)} good="down" tone="warning" caption={`${num(KPIS.overdueStudents)} ${t.common.students} ${t.today.followUp}`} />
-            <Kpi loading={loading} icon={<Users />} label={t.today.activeStudents} series={KPIS.trend.active} format={(v) => num(v)} good="up" tone="brand" caption={f(t.today.newThisMonth, { count: num(KPIS.newThisMonth) })} />
-          </section>
+          {/* KPI cards: Devora navy figure cards (same family as Devora Real Estate), one per metric. */}
+          <dl aria-label={t.today.vsLastWeek} className="grid grid-cols-2 gap-3.5 lg:col-span-12 xl:grid-cols-4">
+            <Kpi loading={loading} icon={<UserCheck />} label={t.today.attendanceRate} series={KPIS.trend.attendance} good="up"
+              value={num(Math.round(KPIS.attendanceRate * 100))} unit="%" bar={KPIS.attendanceRate} />
+            <Kpi loading={loading} icon={<UserX />} label={t.today.absences} series={KPIS.trend.absences} good="down"
+              value={num(KPIS.absencesToday)} unit={t.common.students} line={t.today.notified} />
+            <Kpi loading={loading} icon={<Wallet />} label={t.money.overdue} series={KPIS.trend.overdue} good="down"
+              value={num(KPIS.overdueTotal / 100)} unit={t.common.egp} line={`${num(KPIS.overdueStudents)} ${t.common.students} ${t.today.followUp}`} />
+            <Kpi loading={loading} icon={<Users />} label={t.today.activeStudents} series={KPIS.trend.active} good="up"
+              value={num(KPIS.activeStudents)} unit={t.common.students} line={f(t.today.newThisMonth, { count: num(KPIS.newThisMonth) })} />
+          </dl>
 
           {/* Today's schedule as a timeline. */}
           <Card className="lg:col-span-5">
@@ -198,17 +202,16 @@ export function TodayScreen({ state }: { state?: string }) {
  * One KPI: label, big value, change vs last week (arrow + sign + text, never color alone) and an 8-week trend.
  * `good` says which direction is an improvement, so fewer absences shows as positive.
  */
-const KPI_TONE = {
-  accent: { text: 'text-accent', glow: 'bg-accent-soft' },
-  danger: { text: 'text-danger', glow: 'bg-danger-soft' },
-  warning: { text: 'text-warning', glow: 'bg-warning-soft' },
-  brand: { text: 'text-info', glow: 'bg-info-soft' },
-} as const;
-
-function Kpi({ icon, label, series, format, good, tone, caption, loading }: {
-  icon: React.ReactNode; label: string; series: number[]; format: (v: number) => string; good: 'up' | 'down'; tone: keyof typeof KPI_TONE; caption?: string; loading?: boolean;
+/**
+ * KPI figure card (Devora navy band, both themes): label + icon, big figure with a small unit,
+ * then a bottom row with an optional rate bar or a plain line, and the change vs last week as a chip
+ * (sign + arrow + color; `good` decides which direction counts as better).
+ */
+function Kpi({ icon, label, value, unit, line, bar, series, good, loading }: {
+  icon: React.ReactNode; label: string; value: string; unit?: string; line?: string; bar?: number;
+  series: number[]; good: 'up' | 'down'; loading?: boolean;
 }) {
-  const { t, num } = usePrefs();
+  const { num } = usePrefs();
   const now = series[series.length - 1]!;
   const prev = series[series.length - 2]!;
   const pct = prev ? Math.round(((now - prev) / prev) * 1000) / 10 : 0;
@@ -216,23 +219,33 @@ function Kpi({ icon, label, series, format, good, tone, caption, loading }: {
   const improved = good === 'up' ? up : !up;
   const Arrow = up ? TrendingUp : TrendingDown;
   return (
-    <article className="surface group relative isolate flex min-w-0 flex-col overflow-hidden rounded-2xl pt-5 transition-base hover:-translate-y-0.5 sm:pt-6">
-      {/* Soft tone glow in the corner (decorative). */}
-      <span aria-hidden className={cn('pointer-events-none absolute -end-12 -top-12 -z-10 size-40 rounded-full opacity-80 blur-2xl', KPI_TONE[tone].glow)} />
-      <div className="flex items-start justify-between gap-3 px-5 sm:px-6">
-        <IconTile tone={tone}>{icon}</IconTile>
-        <Badge size="sm" tone={improved ? 'success' : 'danger'} icon={<Arrow aria-hidden className="flip-rtl" />}>
+    <div data-theme="dark" className="surface-navy relative isolate min-w-0 overflow-hidden rounded-2xl px-4 py-4 transition-base hover:-translate-y-0.5 sm:px-5 sm:py-4.5">
+      <span aria-hidden className="pointer-events-none absolute -end-10 -top-10 -z-10 size-32 rounded-full bg-[radial-gradient(circle,var(--glow-accent),transparent_70%)]" />
+      <dt className="flex items-center justify-between gap-3 text-sm font-medium text-ink2">
+        <span className="truncate">{label}</span>
+        <span aria-hidden className="flex shrink-0 text-accent [&>svg]:size-5">{icon}</span>
+      </dt>
+      <dd className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 whitespace-nowrap">
+        {loading ? <Skeleton className="h-8 w-24" /> : (
+          <>
+            <bdi dir="ltr" className="display tabular text-2xl font-semibold leading-none text-ink sm:text-3xl">{value}</bdi>
+            {unit && <span className="text-sm font-medium text-ink2">{unit}</span>}
+          </>
+        )}
+      </dd>
+      <dd className="mt-3.5 flex min-h-6 items-center gap-3">
+        {bar !== undefined && (
+          <span aria-hidden className="h-1.5 min-w-10 flex-1 overflow-hidden rounded-full bg-line2">
+            <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.round(Math.max(0, Math.min(1, bar)) * 100)}%` }} />
+          </span>
+        )}
+        {line && <span className="min-w-0 flex-1 truncate text-xs text-ink2 max-sm:hidden">{line}</span>}
+        <span className={cn('ms-auto inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold', improved ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger')}>
+          <Arrow aria-hidden className="flip-rtl size-3.5" />
           <bdi dir="ltr" className="tabular">{up ? '+' : '−'}{num(Math.abs(pct))}%</bdi>
-        </Badge>
-      </div>
-      <div className="px-5 sm:px-6">
-        <h3 className="mt-5 text-sm font-medium text-ink2">{label}</h3>
-        {loading ? <Skeleton className="mt-2 h-9 w-32" /> : <p className="display tabular mt-1.5 whitespace-nowrap text-2xl font-semibold text-ink">{format(now)}</p>}
-        <p className="mt-1.5 truncate text-sm text-ink2">{caption ? <>{caption}</> : t.today.vsLastWeek}</p>
-      </div>
-      {/* Edge-to-edge 8-week trend. */}
-      <Sparkline values={series} height={64} className={cn('mt-4', KPI_TONE[tone].text)} label={`${label}: ${series.map(format).join('، ')}`} />
-    </article>
+        </span>
+      </dd>
+    </div>
   );
 }
 
