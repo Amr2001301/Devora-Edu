@@ -1,7 +1,8 @@
 # CLAUDE.md — Devora Edu
 
 SaaS platform for Egyptian tutoring centers ("سناتر") and independent teachers.
-Company: Devora Software Solutions. Product plan (Arabic): `docs/PLAN.md`. Design system: `docs/DESIGN.md`.
+Company: Devora Software Solutions. Product plan (Arabic): `docs/PLAN.md`. Design system: `docs/DESIGN.md`. UX process: `docs/UX.md`.
+Brand: full Devora identity (same logo, fonts, tokens, components as Devora Clinic/HR/Real Estate); only `--accent` is Edu-specific. Source of truth: `docs/brand/DEVORA_TOKENS.md`; logo files in `assets/brand/` (use as-is, never design a new logo).
 
 ## Working agreement
 
@@ -74,6 +75,15 @@ Periodic jobs: `@nestjs/schedule` + a lock (Postgres advisory lock) so they neve
 - Arabic RTL is the default, English second; light + dark from day one.
 - Logical CSS only (`ms-`/`me-`/`ps-`/`pe-`, `start`/`end`). No `left`/`right`.
 - No hard-coded colors or sizes in screens: use design tokens from `packages/ui-tokens`.
+- Token names and values come from `DEVORA_TOKENS.md` unchanged (`--bg --bg2 --card --card2 --line --line2 --ink --ink2 --ink3 --brand --gold --btn --btn-ink --glass --shadow`) + Edu `--accent` (light `#0f9d6c`, dark `#4fd1a1`). Light theme is the default; dark via settings.
+- `--brand` (blue) for links, focus, structure; `--accent` (emerald) for the primary action, success, attendance.
+- Fonts: IBM Plex Sans Arabic (ar), Inter (en). Arabic headings: `letter-spacing: 0`.
+
+### UX process
+- Follow spec §8.1: personas → tasks with time targets → IA → user flows → screen inventory → layout system, all in `docs/UX.md`, each approved by the owner.
+- Clickable wireframes with realistic Arabic mock data (`/dev/screens`) before any real screen. **No real API-bound screens before the owner approves the wireframes.**
+- 5 page templates only: List, Detail, Form, Dashboard, Wizard. 12-col grid, 4-pt spacing, breakpoints 640/768/1024/1280.
+- Self-review before showing any screen: Playwright screenshots in 8 combos (ar/en × light/dark × desktop/mobile), long/empty/error data, 1.6x text — and actually look at them.
 - Status is never conveyed by color alone (icon + text + color).
 
 ### Privacy
