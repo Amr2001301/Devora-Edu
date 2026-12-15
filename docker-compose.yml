@@ -1,0 +1,22 @@
+# Local development infrastructure only. Credentials here are local-dev defaults,
+# override them through a local .env (never commit real secrets).
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-devora}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devora}
+      POSTGRES_DB: ${POSTGRES_DB:-devora_edu}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-devora}"]
+      interval: 5s
+      retries: 10
+  # MinIO (S3-compatible) will be added when file uploads land.
+volumes:
+  pgdata:

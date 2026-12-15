@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.turbo/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.next/
+playwright-report/
+test-results/
+.DS_Store

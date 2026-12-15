@@ -1,0 +1,30 @@
+import type { ErrorCode } from '../errors';
+
+/** Arabic (default) user-facing error messages. Polite, clear, tell the user what to do. */
+export const errorsAr: Record<ErrorCode, string> = {
+  INTERNAL_ERROR: 'حصلت مشكلة عندنا. جرّب تاني بعد شوية، ولو اتكررت كلّم الدعم.',
+  VALIDATION_FAILED: 'في بيانات ناقصة أو مش مظبوطة. راجع الحقول المعلَّمة.',
+  NOT_FOUND: 'مش لاقيين اللي بتدوّر عليه. ممكن يكون اتمسح أو الرابط غلط.',
+  RATE_LIMITED: 'طلبات كتير في وقت قصير. استنى دقيقة وجرّب تاني.',
+  CONFLICT: 'البيانات اتغيّرت من شخص تاني. حدّث الصفحة وجرّب تاني.',
+  UNAUTHENTICATED: 'لازم تسجّل الدخول الأول.',
+  INVALID_CREDENTIALS: 'البريد أو الموبايل أو كلمة المرور غلط.',
+  ACCOUNT_LOCKED: 'الحساب اتقفل مؤقتًا بسبب محاولات دخول كتير. جرّب بعد ربع ساعة.',
+  ACCOUNT_DISABLED: 'الحساب ده متوقف. كلّم إدارة السنتر.',
+  SESSION_EXPIRED: 'الجلسة انتهت. سجّل الدخول تاني.',
+  PASSWORD_CHANGE_REQUIRED: 'لازم تغيّر كلمة المرور قبل ما تكمّل.',
+  PASSWORD_TOO_WEAK: 'كلمة المرور ضعيفة. استخدم 10 حروف على الأقل وفيها حروف وأرقام.',
+  PASSWORD_REUSED: 'اختار كلمة مرور مختلفة عن الحالية.',
+  TWO_FACTOR_REQUIRED: 'اكتب كود التحقق من تطبيق المصادقة.',
+  TWO_FACTOR_SETUP_REQUIRED: 'لازم تفعّل التحقق بخطوتين قبل ما تكمّل.',
+  TWO_FACTOR_INVALID_CODE: 'كود التحقق غلط أو انتهى. اكتب الكود الحالي من التطبيق.',
+  TWO_FACTOR_ALREADY_ENABLED: 'التحقق بخطوتين متفعّل بالفعل.',
+  FORBIDDEN: 'مش مسموح لك تعمل الإجراء ده.',
+  CENTER_REQUIRED: 'اختار السنتر الأول.',
+  CENTER_ACCESS_DENIED: 'مش مسموح لك تدخل على السنتر ده.',
+  CENTER_DISABLED: 'السنتر ده متوقف حاليًا. كلّم دعم Devora.',
+  MEMBERSHIP_DISABLED: 'حسابك في السنتر ده متوقف. كلّم إدارة السنتر.',
+  MEMBER_ALREADY_EXISTS: 'الشخص ده موجود بالفعل في السنتر.',
+  CANNOT_DISABLE_SELF: 'مينفعش توقف حسابك بنفسك.',
+  LAST_OWNER: 'لازم يفضل صاحب سنتر واحد على الأقل.',
+};
