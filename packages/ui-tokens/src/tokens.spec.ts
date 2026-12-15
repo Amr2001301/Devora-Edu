@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { colors, type Theme } from './tokens';
-import { contrast } from './contrast';
+import { contrast, flatten } from './contrast';
 import { renderCss, renderDart } from '../scripts/render';
 
 const AA = 4.5;
@@ -30,6 +30,13 @@ describe('design tokens', () => {
       ['info on card', c.info, c.card, AA],
       ['focus ring vs bg', c.focus, c.bg, AA_LARGE],
       ['accent (brand) for icons/large text', c.accent, c.card, AA_LARGE],
+      // Badges / chips / avatars: colored text on its own soft tint, over a card.
+      ['accentStrong on accentSoft', c.accentStrong, flatten(c.accentSoft, c.card), AA],
+      ['success on successSoft', c.success, flatten(c.successSoft, c.card), AA],
+      ['warning on warningSoft', c.warning, flatten(c.warningSoft, c.card), AA],
+      ['danger on dangerSoft', c.danger, flatten(c.dangerSoft, c.card), AA],
+      ['info on infoSoft', c.info, flatten(c.infoSoft, c.card), AA],
+      ['ink on accentSoft (active nav)', c.ink, flatten(c.accentSoft, c.card), AA],
     ])('%s', (_name, fg, bg, min) => {
       expect(contrast(fg, bg)).toBeGreaterThanOrEqual(min);
     });

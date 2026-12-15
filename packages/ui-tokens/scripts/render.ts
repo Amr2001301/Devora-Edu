@@ -33,10 +33,11 @@ export function renderCss(): string {
 ${shared.join('\n')}
 }
 :root,
-:root[data-theme='light'] {
+[data-theme='light'] {
 ${themeBlock('light')}
 }
-:root[data-theme='dark'] {
+/* Also usable on a subtree, e.g. hero/brand panels that stay navy in both themes. */
+[data-theme='dark'] {
 ${themeBlock('dark')}
 }
 :root[lang='en'] {

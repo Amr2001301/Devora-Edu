@@ -43,7 +43,7 @@
   --font: var(--font-ar);
 }
 :root,
-:root[data-theme='light'] {
+[data-theme='light'] {
   --bg: #f6f7fb;
   --bg2: #ffffff;
   --card: #ffffff;
@@ -56,20 +56,20 @@
   --brand: #3b5bfd;
   --gold: #b8641c;
   --accent: #0f9d6c;
-  --accent-strong: #0b7f57;
+  --accent-strong: #0a7550;
   --accent-ink: #ffffff;
   --accent-soft: rgba(15,157,108,.10);
   --btn: #0b1020;
   --btn-ink: #ffffff;
   --glass: rgba(246,247,251,.8);
   --logo-tile: #0a0f1c;
-  --success: #0b7f57;
+  --success: #0a7550;
   --success-soft: #e6f5ee;
   --warning: #a15c00;
   --warning-soft: #fdf2e1;
   --danger: #c4302b;
   --danger-soft: #fdecea;
-  --info: #3b5bfd;
+  --info: #2f4de6;
   --info-soft: #ebefff;
   --focus: #3b5bfd;
   --overlay: rgba(11,16,32,.45);
@@ -78,7 +78,8 @@
   --shadow: 0 40px 80px -40px rgba(15,23,42,.35);
   color-scheme: light;
 }
-:root[data-theme='dark'] {
+/* Also usable on a subtree, e.g. hero/brand panels that stay navy in both themes. */
+[data-theme='dark'] {
   --bg: #05070c;
   --bg2: #080b13;
   --card: #0a0e18;
