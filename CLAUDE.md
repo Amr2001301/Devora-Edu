@@ -106,6 +106,10 @@ pnpm test:e2e                                       # e2e on real Postgres; DATA
 pnpm --filter @devora/api exec prisma migrate dev --name <change>   # new migration
 pnpm --filter @devora/api dev                       # API on :4000
 pnpm --filter @devora/api seed:admin -- --email <e> --name <n>      # platform admin (random one-time password)
+pnpm --filter @devora/web dev                       # web on :3000 (/dev/styleguide, /dev/screens)
+pnpm --filter @devora/web test:e2e:web              # Playwright UI tests (prod build on :3100, axe AA, RTL, overflow)
+pnpm --filter @devora/web screens                   # screenshots → docs/wireframes/screenshots (review them!)
+pnpm --filter @devora/ui-tokens generate            # regenerate CSS + Dart after editing tokens.ts
 ```
 
 ## How the API enforces the rules (where to look)
