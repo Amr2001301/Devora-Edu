@@ -65,6 +65,14 @@ describe('center, branches and rooms', () => {
       expect(await auditCount(A, 'branch.create')).toBe(1);
     });
 
+    it('edit clears address and phone with empty strings; a bad phone is refused', async () => {
+      const bad = await api(app).patch(`/branches/${second}`).set(as(A.owner)).send({ phone: 'call me' });
+      expect([bad.status, bad.body.code]).toEqual([400, 'VALIDATION_FAILED']);
+      const res = await api(app).patch(`/branches/${second}`).set(as(A.owner)).send({ address: '', phone: '' }).expect(200);
+      expect(res.body).toMatchObject({ address: null, phone: null });
+      await api(app).patch(`/branches/${second}`).set(as(A.owner)).send({ address: 'شارع 9', phone: '0225250000' }).expect(200);
+    });
+
     it('enforces the plan branch limit (trial = 2 active)', async () => {
       const res = await api(app).post('/branches').set(as(A.owner)).send({ name: 'فرع تالت' });
       expect([res.status, res.body.code]).toEqual([403, 'PLAN_LIMIT_REACHED']);
