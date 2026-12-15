@@ -52,9 +52,23 @@
 
 > أسماء الـCSS vars للمقاسات (`--rad-*`, `--fs-*`, `--elev-*`, `--easing-*`) مختلفة عن namespaces بتاعة Tailwind v4 عشان مفيش تعارض؛ الـutilities (`rounded-md`, `text-sm`, `shadow-sm`) بتشاور عليهم من `globals.css`.
 
+## 3.5 الاتجاه البصري (Premium)
+
+- **Sidebar كحلي في الثيمين** (`data-theme="dark"` على الشجرة): مجموعات تنقل بعناوين صغيرة، مبدّل السنتر/الفرع فوق، وكارت المستخدم تحت. العنصر النشط بخلفية خفيفة وشريط accent على البداية.
+- **الأسطح:** `surface` (حد رفيع + ظل ناعم عميق `--elev-card` + لمعة داخلية 1px)، حواف 22px للكروت (`rounded-2xl`) و28px للـhero.
+- **Hero كحلي** (`surface-hero`): توهّج accent/brand هادي + شبكة باهتة (`texture-grid`) — للرقم الرئيسي في لوحة النهارده، وإجمالي الإيصال، وهيدر تطبيق ولي الأمر.
+- **خلفية الصفحة** (`page-wash`): توهّج خفيف جدًا أعلى المحتوى.
+- **الطباعة:** أحجام عرض `--fs-3xl 40` و`--fs-4xl 52`، تباعد سالب للعناوين الإنجليزي بس، `eyebrow` للعناوين الصغيرة (caps في الإنجليزي فقط)، والأرقام بـInter (`.tabular`).
+- **الأزرار:** الأساسي بلمعة علوية خفيفة وظل accent ناعم (`btn-sheen`).
+- **كروت الـKPI:** كارت لكل مؤشر: أيقونة في مربع ملوّن، نسبة التغيير عن الأسبوع اللي فات (سهم + علامة + لون؛ "الأحسن" بيتحدد حسب المؤشر)، رقم كبير، ورسم اتجاه 8 أسابيع على عرض الكارت، وتوهّج بلون المؤشر في الركن.
+- **الرسوم:** `Sparkline` و`ProgressRing` و`Meter` بلون `currentColor` من الـtokens؛ محور الزمن بيتعكس في RTL.
+- **الحضور:** قايمة صفوف (مش كروت)، وكل صف فيه segmented control بأيقونة + نص؛ شريط أوامر واحد (كود + بحث) + فلاتر؛ ملخص ثابت جنب القايمة على الديسكتوب وشريط حفظ تحت على الموبايل.
+- **الدخول:** كارت واحد في النص على `page-wash` + شبكة باهتة، مع سطر ثقة (تشفير، تحقق بخطوتين، صلاحيات).
+- **اللوجو:** لحد ما `crystal.png` يوصل، المربع الكحلي مش بيظهر خالص (الـwordmark بس) بدل مربع فاضي.
+
 ## 4. المكوّنات (`apps/web/src/components/ui`)
 
-Button (primary/neutral/secondary/ghost/danger، أحجام، loading) · IconButton (label إجباري) · Field + Input + Select + DatePicker (السبت أول الأسبوع، أسهم RTL) · Checkbox · Card · Badge · AttendanceStatus · Tabs · Modal/Sheet · Toast (مع Undo) · Skeleton · Avatar · Kbd · Table (ترتيب، كثافة، skeleton، empty) · EmptyState.
+Button (primary/neutral/secondary/ghost/danger، أحجام، loading) · IconButton (label إجباري) · Field + Input + Select + DatePicker (السبت أول الأسبوع، أسهم RTL) · Checkbox · Card · Badge · AttendanceStatus · Tabs · Modal/Sheet · Toast (مع Undo) · IconTile · Sparkline · ProgressRing · Meter · Skeleton · Avatar · Kbd · Table (ترتيب، كثافة، skeleton، empty) · EmptyState.
 الكل معروض بكل حالاته في `/dev/styleguide`.
 
 ## 5. قواعد ملزمة (بتتختبر)
@@ -81,3 +95,4 @@ Button (primary/neutral/secondary/ghost/danger، أحجام، loading) · IconBu
 | التاريخ | التغيير |
 |---|---|
 | 2026-12-15 | النسخة الأولى: tokens من DEVORA_TOKENS.md + accent زمردي؛ `--accent-strong` `#0a7550`، `--success` الفاتح `#0a7550`، `--info` الفاتح `#2f4de6` لتعدية AA على الخلفيات الـsoft؛ `--ink3` زخرفي فقط والـplaceholders بـ`--ink2`؛ مكتبة المكوّنات + styleguide + أول 6 wireframes؛ أزرار اللغة/الثيم في قائمة الموبايل بدل الهيدر؛ عدّاد الحضور مخفي على الموبايل (شريط الحفظ بيعرض الملخص). |
+| 2026-12-15 | إعادة تصميم premium بناءً على ملاحظات المالك: sidebar كحلي، أسطح بظلال ناعمة ولمعة، hero كحلي بتوهّج، أحجام عرض 40/52، `--glow-accent`/`--glow-brand`/`--sheen`/`--elev-card`، كروت KPI منفصلة بنسبة تغيير ورسم اتجاه، شاشة حضور بقايمة صفوف وملخص ثابت، دخول بكارت في النص. ألوان Devora الأساسية زي ما هي. |
