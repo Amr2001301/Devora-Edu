@@ -36,7 +36,7 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'groupManage',
     items: [
       { id: 'reports', href: '#reports', icon: BarChart3, roles: ['OWNER', 'ACCOUNTANT', 'TEACHER'] },
-      { id: 'settings', href: '#settings', icon: Settings, roles: ['OWNER', 'STAFF', 'TEACHER', 'ACCOUNTANT'] },
+      { id: 'settings', href: '/dev/screens/settings', icon: Settings, roles: ['OWNER', 'STAFF', 'TEACHER', 'ACCOUNTANT'] },
     ],
   },
 ];

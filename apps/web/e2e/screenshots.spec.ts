@@ -36,6 +36,11 @@ const EXTRA: [string, string][] = [
   ['attendance-offline', '/dev/screens/attendance?offline=1'],
   ['collect-nothing-due', '/dev/screens/collect?state=empty'],
   ['login-error', '/dev/screens/login?state=error'],
+  ['settings-center', '/dev/screens/settings?tab=center'],
+  ['settings-plan', '/dev/screens/settings?tab=plan'],
+  ['settings-limit', '/dev/screens/settings?state=limit'],
+  ['settings-single-empty', '/dev/screens/settings?state=empty'],
+  ['settings-loading', '/dev/screens/settings?state=loading'],
 ];
 for (const [name, url] of EXTRA) {
   test(`state ${name}`, async ({ page, context, baseURL }) => {

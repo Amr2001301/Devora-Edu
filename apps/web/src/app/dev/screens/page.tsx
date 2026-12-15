@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { CalendarCheck2, LogIn, Smartphone, Sun, Users, Wallet } from 'lucide-react';
+import { CalendarCheck2, LogIn, Settings, Smartphone, Sun, Users, Wallet } from 'lucide-react';
 import { DevToolbar } from '@/components/dev/dev-toolbar';
 import { usePrefs } from '@/components/providers';
 import { Badge, Card, IconTile } from '@/components/ui';
@@ -11,6 +11,7 @@ const SCREENS = [
   { id: 'W2', href: '/dev/screens/attendance', icon: CalendarCheck2, ar: 'تسجيل حضور حصة', en: 'Take attendance', tpl: 'تفاصيل · Detail', states: ['offline'] },
   { id: 'W3', href: '/dev/screens/students', icon: Users, ar: 'قايمة الطلاب', en: 'Students list', tpl: 'قايمة · List', states: ['loading', 'empty', 'error'] },
   { id: 'W6', href: '/dev/screens/collect', icon: Wallet, ar: 'تحصيل مصروف', en: 'Collect payment', tpl: 'نموذج · Form', states: ['empty'] },
+  { id: 'W15', href: '/dev/screens/settings', icon: Settings, ar: 'الإعدادات — السنتر والفروع والقاعات', en: 'Settings — center, branches, rooms', tpl: 'نموذج + قايمة · Form + List', states: ['loading', 'error', 'limit', 'single', 'empty'] },
   { id: 'W16', href: '/dev/screens/login', icon: LogIn, ar: 'الدخول + التحقق بخطوتين', en: 'Sign in + 2FA', tpl: 'نموذج · Form', states: ['error'] },
   { id: 'M1', href: '/dev/screens/parent', icon: Smartphone, ar: 'تطبيق ولي الأمر — الرئيسية', en: 'Parent app — Home', tpl: 'موبايل · Mobile', states: [] },
 ];

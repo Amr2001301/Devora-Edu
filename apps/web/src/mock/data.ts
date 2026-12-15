@@ -107,3 +107,32 @@ export const CHILDREN: MockChild[] = [
   { name: 'يوسف محمود', grade: GRADES[0]!, status: 'present', due: 0, lastGrade: { subject: { ar: 'فيزياء', en: 'Physics' }, score: 18, max: 20 }, next: { ar: 'رياضيات — الأحد 6:00م', en: 'Math — Sun 6:00pm' } },
   { name: 'جنى محمود', grade: GRADES[2]!, status: 'absent', due: 35000, lastGrade: { subject: { ar: 'لغة عربية', en: 'Arabic' }, score: 14, max: 20 }, next: { ar: 'لغة عربية — الثلاثاء 5:00م', en: 'Arabic — Tue 5:00pm' } },
 ];
+
+export interface MockRoom { id: string; name: string; capacity: number; active: boolean }
+export interface MockBranch { id: string; name: string; address: string; phone: string; active: boolean; rooms: MockRoom[] }
+
+/** W15 — branches and rooms (matches the slice 3 API shape). */
+export const BRANCHES: MockBranch[] = [
+  {
+    id: 'b1', name: 'فرع مدينة نصر', address: '12 شارع عباس العقاد، مدينة نصر، القاهرة', phone: '0222631540', active: true,
+    rooms: [
+      { id: 'r1', name: 'قاعة 1', capacity: 45, active: true },
+      { id: 'r2', name: 'قاعة 2', capacity: 40, active: true },
+      { id: 'r3', name: 'قاعة 3', capacity: 30, active: true },
+      { id: 'r4', name: 'معمل الكيمياء والأحياء', capacity: 24, active: true },
+      { id: 'r5', name: 'قاعة المراجعات الكبيرة', capacity: 120, active: true },
+    ],
+  },
+  {
+    id: 'b2', name: 'فرع المعادي', address: 'شارع 9، المعادي', phone: '0225198870', active: true,
+    rooms: [
+      { id: 'r6', name: 'قاعة A', capacity: 35, active: true },
+      { id: 'r7', name: 'قاعة B', capacity: 30, active: true },
+      { id: 'r8', name: 'قاعة C', capacity: 20, active: false },
+    ],
+  },
+  {
+    id: 'b3', name: 'فرع حلوان', address: 'شارع منصور، حلوان', phone: '0225560012', active: false,
+    rooms: [{ id: 'r9', name: 'قاعة 1', capacity: 25, active: true }],
+  },
+];

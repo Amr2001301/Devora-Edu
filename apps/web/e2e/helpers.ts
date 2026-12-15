@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from '@playwright/test';
 
-export const SCREENS = ['today', 'attendance', 'students', 'collect', 'login', 'parent'] as const;
+export const SCREENS = ['today', 'attendance', 'students', 'collect', 'login', 'parent', 'settings'] as const;
 export const LOCALES = ['ar', 'en'] as const;
 export const THEMES = ['light', 'dark'] as const;
 export const DEVICES = { desktop: { width: 1440, height: 900 }, mobile: { width: 390, height: 844 } } as const;
