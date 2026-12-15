@@ -63,6 +63,12 @@ export const en: Messages = {
     reminderMessage: 'Hello {parent}, this is a reminder from {center} that {amount} is due for {student}. If you have already paid, please ignore this message. Thank you.',
   },
   auth: {
+    changeTitle: 'Choose a new password', changeBody: 'This is your first sign-in, or your admin asked for a new password.',
+    currentPassword: 'Current (temporary) password', newPassword: 'New password', newPasswordHint: 'At least 10 characters, with letters and numbers.',
+    confirmPassword: 'Confirm new password', mismatch: 'The passwords don’t match.', changeSubmit: 'Save and continue',
+    setupTitle: 'Turn on two-step verification', setupBody: 'Your account has sensitive permissions, so it must be protected. Scan the code with an authenticator app such as Google Authenticator, then enter the code it shows.',
+    setupManual: 'Can’t scan? Enter this key manually:', copy: 'Copy key', copied: 'Key copied', enable: 'Turn on',
+    signOut: 'Sign out', stepOf: 'Step {n} of {total}', qrLabel: 'QR code for your authenticator app', otpDigit: 'Digit {n} of 6',
     title: 'Sign in', subtitle: 'Welcome back to Devora Edu', identifier: 'Email or mobile number',
     password: 'Password', signIn: 'Sign in', forgot: 'Forgot your password?', showPassword: 'Show password',
     hidePassword: 'Hide password', otpTitle: 'Verification code', otpBody: 'Enter the 6-digit code from your authenticator app.',
@@ -76,6 +82,7 @@ export const en: Messages = {
     home: 'Home', attendance: 'Attendance', fees: 'Fees', announcements: 'News', latest: 'Latest announcement',
   },
   settings: {
+    summary: 'Branch summary', ofLimit: 'of {limit}', statInactive: '{count} paused', statRoomsLine: 'Across {count} active branches', statSeatsLine: 'Avg {avg} seats per room',
     roomsCount: '{count} rooms', description: 'Manage your center details, branches, rooms and plan.', tabGeneral: 'General',
     identityTitle: 'Center identity', identityBody: 'The name shown on receipts and in the parent app.',
     localeTitle: 'Language & digits', localeBody: 'Default for new users and messages to parents. Each user can change their own language.',
@@ -106,6 +113,7 @@ export const en: Messages = {
     planTrial: 'Trial', planSolo: 'Solo teacher', planCenter: 'Center', planNetwork: 'Network',
     actionsFor: '{action} — {name}', capacityInvalid: 'Enter a number from 1 to 1000.', nameRequired: 'Enter a name.',
   },
+  roles: { OWNER: 'Owner', TEACHER: 'Teacher', STAFF: 'Front desk', ACCOUNTANT: 'Accountant', STUDENT: 'Student', PARENT: 'Parent' },
   states: {
     emptyDefault: 'Nothing here yet', errorTitle: 'Something went wrong', errorBody: "We couldn't load the data. Check your connection and try again.",
     forbiddenTitle: "This page isn't available to you", forbiddenBody: 'If you need it, ask the center owner for access.',

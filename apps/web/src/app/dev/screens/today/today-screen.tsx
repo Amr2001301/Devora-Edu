@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import {
-  ArrowRight, BellRing, Check, Phone, CalendarCheck2, CircleCheck, Clock, DoorOpen, Receipt, TrendingDown, TrendingUp, UserCheck, UserPlus, UserX, Users, Wallet,
+  ArrowRight, BellRing, Check, Phone, CalendarCheck2, CircleCheck, Clock, DoorOpen, Receipt, TrendingUp, UserCheck, UserPlus, UserX, Users, Wallet,
 } from 'lucide-react';
 import { usePrefs } from '@/components/providers';
 import { ScreenFrame, parseState } from '@/components/dev/screen-frame';
-import { Avatar, Badge, Button, buttonClass, useToast, Card, CardHeader, EmptyState, Meter, ProgressRing, Skeleton, Sparkline } from '@/components/ui';
+import { Avatar, Badge, Button, buttonClass, useToast, Card, CardHeader, EmptyState, KpiCard as Kpi, Meter, ProgressRing, Skeleton, Sparkline } from '@/components/ui';
 import { KPIS, STUDENTS, TODAY_SESSIONS, CENTER, CURRENT_USER, type MockSession, type MockStudent } from '@/mock/data';
 import { cn } from '@/lib/cn';
 import { telHref, whatsappHref } from '@/lib/contact';
@@ -184,57 +184,6 @@ export function TodayScreen({ state }: { state?: string }) {
         </div>
       )}
     </ScreenFrame>
-  );
-}
-
-/**
- * One KPI: label, big value, change vs last week (arrow + sign + text, never color alone) and an 8-week trend.
- * `good` says which direction is an improvement, so fewer absences shows as positive.
- */
-/**
- * KPI figure card (Devora navy band, both themes): label + icon, big figure with a small unit,
- * then a bottom row with an optional rate bar or a plain line, and the change vs last week as a chip
- * (sign + arrow + color; `good` decides which direction counts as better).
- */
-function Kpi({ icon, label, value, unit, line, bar, series, good, loading }: {
-  icon: React.ReactNode; label: string; value: string; unit?: string; line?: string; bar?: number;
-  series: number[]; good: 'up' | 'down'; loading?: boolean;
-}) {
-  const { num } = usePrefs();
-  const now = series[series.length - 1]!;
-  const prev = series[series.length - 2]!;
-  const pct = prev ? Math.round(((now - prev) / prev) * 1000) / 10 : 0;
-  const up = pct >= 0;
-  const improved = good === 'up' ? up : !up;
-  const Arrow = up ? TrendingUp : TrendingDown;
-  return (
-    <div data-theme="dark" className="surface-navy relative isolate min-w-0 overflow-hidden rounded-2xl px-4 py-4 transition-base hover:-translate-y-0.5 sm:px-5 sm:py-4.5">
-      <span aria-hidden className="pointer-events-none absolute -end-10 -top-10 -z-10 size-32 rounded-full bg-[radial-gradient(circle,var(--glow-accent),transparent_70%)]" />
-      <dt className="flex items-center justify-between gap-3 text-sm font-medium text-ink2">
-        <span className="truncate">{label}</span>
-        <span aria-hidden className="flex shrink-0 text-accent [&>svg]:size-5">{icon}</span>
-      </dt>
-      <dd className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 whitespace-nowrap">
-        {loading ? <Skeleton className="h-8 w-24" /> : (
-          <>
-            <bdi dir="ltr" className="display tabular text-2xl font-semibold leading-none text-ink sm:text-3xl">{value}</bdi>
-            {unit && <span className="text-sm font-medium text-ink2">{unit}</span>}
-          </>
-        )}
-      </dd>
-      <dd className="mt-3.5 flex min-h-6 items-center gap-3">
-        {bar !== undefined && (
-          <span aria-hidden className="h-1.5 min-w-10 flex-1 overflow-hidden rounded-full bg-line2">
-            <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.round(Math.max(0, Math.min(1, bar)) * 100)}%` }} />
-          </span>
-        )}
-        {line && <span className="min-w-0 flex-1 truncate text-xs text-ink2 max-sm:hidden">{line}</span>}
-        <span className={cn('ms-auto inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold', improved ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger')}>
-          <Arrow aria-hidden className="flip-rtl size-3.5" />
-          <bdi dir="ltr" className="tabular">{up ? '+' : '−'}{num(Math.abs(pct))}%</bdi>
-        </span>
-      </dd>
-    </div>
   );
 }
 

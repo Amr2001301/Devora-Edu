@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import {
-  Building2, CircleAlert, CircleCheck, CirclePause, DoorOpen, Globe, MapPin, Pencil, Phone, Plus, Power, Sparkles, Users,
+  Armchair, Building2, CircleAlert, CircleCheck, CirclePause, DoorOpen, Globe, MapPin, Pencil, Phone, Plus, Power, Sparkles, Users,
 } from 'lucide-react';
 import { planLimits, translateError, type ErrorCode, type PlanLimits } from '@devora/shared';
 import { usePrefs } from '@/components/providers';
 import {
-  Badge, Button, EmptyState, IconButton, Input, Meter, Modal, Skeleton, Tabs, useToast,
+  Badge, Button, EmptyState, IconButton, Input, KpiCard, Meter, Modal, Skeleton, Tabs, useToast,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import type {
@@ -53,7 +53,6 @@ export function SettingsView({ center, branches, actions, loading, error, onRetr
 
   return (
     <Tabs
-      variant="underline"
       label={t.settings.sections}
       value={tab}
       onChange={(id) => setTab(id as SettingsTab)}
@@ -221,6 +220,14 @@ function BranchesPanel({ branches, limits, actions }: { branches: SettingsBranch
   const [selectedId, setSelectedId] = useState<string | undefined>(branches[0]?.id);
   const [dialog, setDialog] = useState<Dialog>(null);
   const selected = branches.find((b) => b.id === selectedId) ?? branches[0];
+  // After creating a branch, open it once it shows up in the (refreshed) list.
+  const [openName, setOpenName] = useState<string | null>(null);
+  useEffect(() => {
+    if (!openName) return;
+    const key = openName.trim().replace(/\s+/g, ' ').toLowerCase();
+    const created = branches.find((b) => b.name.toLowerCase() === key);
+    if (created) { setSelectedId(created.id); setOpenName(null); }
+  }, [branches, openName]);
 
   const active = branches.filter((b) => b.active);
   const inactive = branches.filter((b) => !b.active);
@@ -237,12 +244,16 @@ function BranchesPanel({ branches, limits, actions }: { branches: SettingsBranch
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Summary */}
-      <dl className={cn(panelClass, 'grid grid-cols-3 divide-x divide-line')}>
-        <Stat label={t.settings.statBranches} value={num(active.length)} suffix={limits.maxBranches === null ? t.settings.unlimited : `${t.common.of} ${num(limits.maxBranches)}`}
-          meter={limits.maxBranches === null ? undefined : active.length / limits.maxBranches} warn={atLimit} />
-        <Stat label={t.settings.statRooms} value={num(activeRooms.length)} />
-        <Stat label={t.settings.statSeats} value={num(seats)} />
+      {/* Summary: the same navy KPI cards as the home screen. */}
+      <dl aria-label={t.settings.summary} className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+        <KpiCard className="col-span-2 sm:col-span-1" icon={<Building2 />} label={t.settings.statBranches} value={num(active.length)}
+            unit={limits.maxBranches === null ? undefined : f(t.settings.ofLimit, { limit: num(limits.maxBranches) })}
+            bar={limits.maxBranches === null ? undefined : active.length / limits.maxBranches} warn={atLimit}
+            line={atLimit ? t.settings.limitTitle : limits.maxBranches === null ? t.settings.unlimited : inactive.length ? f(t.settings.statInactive, { count: num(inactive.length) }) : undefined} />
+        <KpiCard icon={<DoorOpen />} label={t.settings.statRooms} value={num(activeRooms.length)}
+          line={f(t.settings.statRoomsLine, { count: num(active.length) })} />
+        <KpiCard icon={<Armchair />} label={t.settings.statSeats} value={num(seats)}
+          line={activeRooms.length ? f(t.settings.statSeatsLine, { avg: num(Math.round(seats / activeRooms.length)) }) : undefined} />
       </dl>
 
       {atLimit && (
@@ -297,7 +308,10 @@ function BranchesPanel({ branches, limits, actions }: { branches: SettingsBranch
         onSubmit={async (d) => {
           const editing = dialog?.kind === 'branch' ? dialog.branch : undefined;
           const r = await run(editing ? actions.updateBranch(editing.id, d) : actions.createBranch(d), t.settings.branchSaved);
-          if (r.ok) setDialog(null);
+          if (r.ok) {
+            setDialog(null);
+            if (!editing) setOpenName(d.name);
+          }
           return r;
         }}
       />
@@ -337,23 +351,6 @@ function BranchesPanel({ branches, limits, actions }: { branches: SettingsBranch
           </>
         }
       />
-    </div>
-  );
-}
-
-function Stat({ label, value, suffix, meter, warn }: { label: string; value: string; suffix?: string; meter?: number; warn?: boolean }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1 px-3.5 py-4 sm:px-6">
-      <dt className="truncate text-xs text-ink2 sm:text-sm">{label}</dt>
-      <dd className="flex flex-wrap items-baseline gap-x-2">
-        <span className="display tabular text-xl font-semibold text-ink sm:text-2xl">{value}</span>
-        {suffix && <span className={cn('text-xs sm:text-sm', warn ? 'font-medium text-warning' : 'text-ink2')}>{suffix}</span>}
-      </dd>
-      {meter !== undefined && (
-        <dd aria-hidden className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line">
-          <span className={cn('block h-full rounded-full', warn ? 'bg-warning' : 'bg-accent')} style={{ width: `${Math.min(1, meter) * 100}%` }} />
-        </dd>
-      )}
     </div>
   );
 }

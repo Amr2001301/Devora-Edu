@@ -117,9 +117,12 @@ test('settings: add a room with validation, then deactivate a branch', async ({ 
 test('settings: unsaved changes bar appears, and discard restores the form', async ({ page }) => {
   await page.goto('/dev/screens/settings?tab=general');
   const name = page.getByLabel('اسم السنتر');
-  await name.fill('سنتر جديد');
   const bar = page.getByRole('region', { name: 'عندك تغييرات مش محفوظة' });
-  await expect(bar).toBeVisible();
+  // Typing before hydration is lost under load: retry until React has the change.
+  await expect(async () => {
+    await name.fill('سنتر جديد');
+    await expect(bar).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await bar.getByRole('button', { name: 'تجاهل' }).click();
   await expect(bar).toBeHidden();
   await expect(name).toHaveValue('سنتر النخبة التعليمي');

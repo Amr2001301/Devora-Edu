@@ -83,7 +83,7 @@ export function Tabs({ items, value, onChange, label, panel, variant = 'pill' }:
         })}
       </div>
       {panel && (
-        <div role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${value}`} className={variant === 'pill' ? 'mt-4' : 'mt-8'} tabIndex={0}>
+        <div role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${value}`} className={variant === 'pill' ? 'mt-6' : 'mt-8'} tabIndex={0}>
           {panel}
         </div>
       )}

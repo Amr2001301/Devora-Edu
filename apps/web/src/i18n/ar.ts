@@ -65,6 +65,12 @@ export const ar = {
     reminderMessage: 'أهلًا {parent}، ده تذكير من {center} إن فيه مبلغ {amount} مستحق على {student}. لو حضرتك دفعت تجاهل الرسالة دي، وشكرًا.',
   },
   auth: {
+    changeTitle: 'اختار كلمة مرور جديدة', changeBody: 'دي أول مرة تدخل، أو الإدارة طلبت تغيير كلمة المرور.',
+    currentPassword: 'كلمة المرور الحالية (المؤقتة)', newPassword: 'كلمة المرور الجديدة', newPasswordHint: '10 حروف على الأقل، فيها حروف وأرقام.',
+    confirmPassword: 'أكّد كلمة المرور الجديدة', mismatch: 'كلمتين المرور مش زي بعض.', changeSubmit: 'حفظ وكمّل',
+    setupTitle: 'فعّل التحقق بخطوتين', setupBody: 'حسابك فيه صلاحيات حساسة، فلازم نأمّنه. امسح الكود بتطبيق مصادقة زي Google Authenticator، واكتب الكود اللي هيظهر.',
+    setupManual: 'مش قادر تمسح الكود؟ اكتب المفتاح ده يدويًا:', copy: 'نسخ المفتاح', copied: 'اتنسخ المفتاح', enable: 'تفعيل',
+    signOut: 'تسجيل الخروج', stepOf: 'خطوة {n} من {total}', qrLabel: 'كود QR لتطبيق المصادقة', otpDigit: 'رقم {n} من 6',
     title: 'تسجيل الدخول', subtitle: 'أهلًا بيك تاني في Devora Edu', identifier: 'البريد أو رقم الموبايل',
     password: 'كلمة المرور', signIn: 'دخول', forgot: 'نسيت كلمة المرور؟', showPassword: 'إظهار كلمة المرور',
     hidePassword: 'إخفاء كلمة المرور', otpTitle: 'كود التحقق', otpBody: 'اكتب الكود المكوّن من 6 أرقام من تطبيق المصادقة.',
@@ -78,6 +84,7 @@ export const ar = {
     home: 'الرئيسية', attendance: 'الحضور', fees: 'المصروفات', announcements: 'الإعلانات', latest: 'آخر إعلان',
   },
   settings: {
+    summary: 'ملخص الفروع', ofLimit: 'من {limit}', statInactive: '{count} متوقف', statRoomsLine: 'في {count} فرع شغّال', statSeatsLine: 'متوسط {avg} كرسي للقاعة',
     roomsCount: '{count} قاعة', description: 'إدارة بيانات السنتر والفروع والقاعات والباقة.', tabGeneral: 'عام',
     identityTitle: 'هوية السنتر', identityBody: 'الاسم اللي بيظهر على الإيصالات وفي تطبيق ولي الأمر.',
     localeTitle: 'اللغة والأرقام', localeBody: 'الافتراضي لكل المستخدمين الجداد ولرسايل أولياء الأمور. كل مستخدم يقدر يغيّر لغته من حسابه.',
@@ -108,6 +115,7 @@ export const ar = {
     planTrial: 'تجريبية', planSolo: 'مدرس مستقل', planCenter: 'سنتر', planNetwork: 'شبكة سناتر',
     actionsFor: '{action} — {name}', capacityInvalid: 'اكتب رقم من 1 لـ 1000.', nameRequired: 'اكتب الاسم.',
   },
+  roles: { OWNER: 'صاحب السنتر', TEACHER: 'مدرس', STAFF: 'سكرتارية', ACCOUNTANT: 'محاسب', STUDENT: 'طالب', PARENT: 'ولي أمر' },
   states: {
     emptyDefault: 'لسه مفيش حاجة هنا', errorTitle: 'حصلت مشكلة', errorBody: 'مقدرناش نحمّل البيانات. اتأكد من النت وجرّب تاني.',
     forbiddenTitle: 'الصفحة دي مش متاحة لك', forbiddenBody: 'لو محتاجها، كلّم صاحب السنتر يديك الصلاحية.',

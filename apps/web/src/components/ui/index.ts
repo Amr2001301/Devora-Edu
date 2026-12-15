@@ -16,3 +16,4 @@ export * from './checkbox';
 export * from './kbd';
 export * from './spinner';
 export * from './charts';
+export * from './kpi-card';
