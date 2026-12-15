@@ -1,0 +1,49 @@
+'use client';
+
+import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
+import { cn } from '@/lib/cn';
+import { Field, controlClass } from './field';
+import type { ForcedState } from './button';
+
+export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'prefix'> {
+  label: string;
+  hint?: string;
+  error?: string;
+  optionalLabel?: string;
+  iconStart?: ReactNode;
+  end?: ReactNode;
+  forceState?: ForcedState;
+  /** For numbers, codes, phones: keep LTR digits inside RTL text. */
+  ltr?: boolean;
+}
+
+export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
+  { label, hint, error, optionalLabel, iconStart, end, forceState, ltr, className, required, ...rest },
+  ref,
+) {
+  return (
+    <Field label={label} hint={hint} error={error} required={required} optionalLabel={optionalLabel} className={className}>
+      {({ inputId, describedBy, invalid }) => (
+        <div className="relative">
+          {iconStart && (
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 start-3 flex items-center text-ink2 [&>svg]:size-4">
+              {iconStart}
+            </span>
+          )}
+          <input
+            ref={ref}
+            id={inputId}
+            aria-describedby={describedBy}
+            aria-invalid={invalid || undefined}
+            required={required}
+            data-force={forceState}
+            dir={ltr ? 'ltr' : undefined}
+            className={cn(controlClass, iconStart && 'ps-9', end && 'pe-10', ltr && 'text-start [direction:ltr] rtl:text-end')}
+            {...rest}
+          />
+          {end && <span className="absolute inset-y-0 end-1 flex items-center">{end}</span>}
+        </div>
+      )}
+    </Field>
+  );
+});

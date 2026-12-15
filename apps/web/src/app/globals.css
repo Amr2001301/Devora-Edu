@@ -1,0 +1,145 @@
+@import 'tailwindcss';
+@import '@devora/ui-tokens/tokens.css';
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/500.css';
+@import '@fontsource/ibm-plex-sans-arabic/600.css';
+@import '@fontsource-variable/inter';
+
+/* Dark mode follows data-theme (cookie), not the OS, so the user's choice wins. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/*
+ * Tailwind reads the design tokens. Screens use these utilities only
+ * (bg-card, text-ink2, rounded-xl, p-4 ...), never raw hex values or arbitrary sizes.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: var(--bg);
+  --color-bg2: var(--bg2);
+  --color-card: var(--card);
+  --color-card2: var(--card2);
+  --color-line: var(--line);
+  --color-line2: var(--line2);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink2);
+  --color-ink3: var(--ink3);
+  --color-brand: var(--brand);
+  --color-gold: var(--gold);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-btn: var(--btn);
+  --color-btn-ink: var(--btn-ink);
+  --color-glass: var(--glass);
+  --color-logo-tile: var(--logo-tile);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-focus: var(--focus);
+  --color-overlay: var(--overlay);
+
+  --radius-*: initial;
+  --radius-xs: var(--rad-xs);
+  --radius-sm: var(--rad-sm);
+  --radius-md: var(--rad-md);
+  --radius-lg: var(--rad-lg);
+  --radius-xl: var(--rad-xl);
+  --radius-2xl: var(--rad-2xl);
+  --radius-3xl: var(--rad-3xl);
+  --radius-full: var(--rad-pill);
+
+  --text-*: initial;
+  --text-xs: var(--fs-xs);
+  --text-sm: var(--fs-sm);
+  --text-md: var(--fs-md);
+  --text-lg: var(--fs-lg);
+  --text-xl: var(--fs-xl);
+  --text-2xl: var(--fs-2xl);
+
+  --font-weight-*: initial;
+  --font-weight-regular: var(--weight-regular);
+  --font-weight-medium: var(--weight-medium);
+  --font-weight-semibold: var(--weight-semibold);
+
+  --shadow-*: initial;
+  --shadow-sm: var(--elev-sm);
+  --shadow-md: var(--elev-md);
+  --shadow-lg: var(--shadow);
+
+  --font-sans: var(--font);
+  --spacing: 4px;
+  --ease-standard: var(--easing-standard);
+  --container-content: 1440px;
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+}
+
+@layer base {
+  html {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    font-size: var(--fs-md);
+    line-height: var(--leading-normal);
+    min-height: 100dvh;
+  }
+  h1, h2, h3 {
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-tight);
+  }
+  /* Latin headings tighten; Arabic never gets letter-spacing. */
+  :root[lang='en'] h1 { letter-spacing: -0.02em; }
+  :root[lang='ar'] * { letter-spacing: 0; }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+    border-radius: var(--rad-xs);
+  }
+  ::selection { background: var(--accent-soft); }
+  .tabular { font-variant-numeric: tabular-nums; }
+}
+
+@utility transition-base {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--easing-standard);
+}
+
+@utility glass {
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+}
+
+/* Directional icons mirror in RTL (arrows, chevrons, back/forward). */
+@utility flip-rtl {
+  &:where([dir='rtl'] *) { transform: scaleX(-1); }
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+@keyframes enter-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@utility animate-skeleton { animation: skeleton-pulse 1.4s ease-in-out infinite; }
+@utility animate-enter { animation: enter-up var(--dur-slow) var(--easing-standard) both; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-skeleton, .animate-enter { animation: none; }
+}

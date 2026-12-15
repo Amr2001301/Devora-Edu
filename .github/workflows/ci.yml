@@ -47,3 +47,29 @@ jobs:
         run: pnpm test
       - name: E2E tests (real PostgreSQL)
         run: pnpm test:e2e
+
+  web:
+    name: Web UI (axe, RTL, overflow, flows)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build workspace packages the web app depends on
+        run: pnpm turbo run build --filter=@devora/web^...
+      - name: Install Chromium for Playwright
+        run: pnpm --filter @devora/web exec playwright install --with-deps chromium
+      - name: Playwright UI tests (production build, /dev routes enabled)
+        run: pnpm --filter @devora/web test:e2e:web
+      - name: Upload Playwright results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: apps/web/test-results
+          retention-days: 7

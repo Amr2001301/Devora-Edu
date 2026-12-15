@@ -1,0 +1,51 @@
+'use client';
+
+import Link from 'next/link';
+import { CalendarCheck2, LogIn, Smartphone, Sun, Users, Wallet } from 'lucide-react';
+import { DevToolbar } from '@/components/dev/dev-toolbar';
+import { usePrefs } from '@/components/providers';
+import { Badge, Card } from '@/components/ui';
+
+const SCREENS = [
+  { id: 'W1', href: '/dev/screens/today', icon: Sun, ar: 'النهارده', en: 'Today', tpl: 'لوحة · Dashboard', states: ['loading', 'empty', 'error'] },
+  { id: 'W2', href: '/dev/screens/attendance', icon: CalendarCheck2, ar: 'تسجيل حضور حصة', en: 'Take attendance', tpl: 'تفاصيل · Detail', states: ['offline'] },
+  { id: 'W3', href: '/dev/screens/students', icon: Users, ar: 'قايمة الطلاب', en: 'Students list', tpl: 'قايمة · List', states: ['loading', 'empty', 'error'] },
+  { id: 'W6', href: '/dev/screens/collect', icon: Wallet, ar: 'تحصيل مصروف', en: 'Collect payment', tpl: 'نموذج · Form', states: ['empty'] },
+  { id: 'W16', href: '/dev/screens/login', icon: LogIn, ar: 'الدخول + التحقق بخطوتين', en: 'Sign in + 2FA', tpl: 'نموذج · Form', states: ['error'] },
+  { id: 'M1', href: '/dev/screens/parent', icon: Smartphone, ar: 'تطبيق ولي الأمر — الرئيسية', en: 'Parent app — Home', tpl: 'موبايل · Mobile', states: [] },
+];
+
+export default function ScreensIndex() {
+  const { t, locale } = usePrefs();
+  return (
+    <>
+      <DevToolbar />
+      <main className="mx-auto max-w-5xl px-6 py-10">
+        <h1 className="text-2xl font-semibold">{t.dev.screens}</h1>
+        <p className="mt-2 text-ink2">{t.dev.mockNotice}</p>
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+          {SCREENS.map((s) => (
+            <li key={s.id}>
+              <Card className="h-full transition-base hover:shadow-md">
+                <div className="flex items-start gap-4">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent-strong"><s.icon aria-hidden className="size-5" /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-ink2"><bdi dir="ltr">{s.id} · {s.tpl}</bdi></p>
+                    <Link href={s.href} className="mt-0.5 block text-md font-semibold text-ink hover:text-brand">{locale === 'ar' ? s.ar : s.en}</Link>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {s.states.map((st) => (
+                        <Link key={st} href={st === 'offline' ? `${s.href}?offline=1` : `${s.href}?state=${st}`} className="rounded-full">
+                          <Badge size="sm">{st}</Badge>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      </main>
+    </>
+  );
+}
