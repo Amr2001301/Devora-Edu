@@ -108,6 +108,7 @@ pnpm --filter @devora/api dev                       # API on :4000
 pnpm --filter @devora/api seed:admin -- --email <e> --name <n>      # platform admin (random one-time password)
 pnpm --filter @devora/web dev                       # web on :3000 (/dev/styleguide, /dev/screens)
 pnpm --filter @devora/web test:e2e:web              # Playwright UI tests (prod build on :3100, axe AA, RTL, overflow)
+pnpm --filter @devora/web test:e2e:fullstack        # browser tests on real API (:4100) + Postgres (devora_edu_fullstack) + web (:3200)
 pnpm --filter @devora/web screens                   # screenshots → docs/wireframes/screenshots (review them!)
 pnpm --filter @devora/ui-tokens generate            # regenerate CSS + Dart after editing tokens.ts
 ```
@@ -124,3 +125,4 @@ pnpm --filter @devora/ui-tokens generate            # regenerate CSS + Dart afte
 - New center-scoped routes are automatically covered by the isolation and anonymous-access e2e sweeps (`test/tenant-isolation.e2e-spec.ts`, `test/access-control.e2e-spec.ts`).
 - Error codes + AR/EN messages: `packages/shared/src/errors.ts`, `packages/shared/src/i18n/`.
 - Scheduled jobs: wrap in `runExclusive()` (`common/jobs/advisory-lock.ts`).
+- Web ↔ API: BFF in `apps/web/src/server/` (httpOnly cookie session, allow-listed proxy `/api/v1/*`, CSRF header + Origin check). A new API route the browser needs must be added to `isProxyAllowed` (`bff-rules.ts`) with a test.
