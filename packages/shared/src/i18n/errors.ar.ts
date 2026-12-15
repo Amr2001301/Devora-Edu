@@ -27,4 +27,8 @@ export const errorsAr: Record<ErrorCode, string> = {
   MEMBER_ALREADY_EXISTS: 'الشخص ده موجود بالفعل في السنتر.',
   CANNOT_DISABLE_SELF: 'مينفعش توقف حسابك بنفسك.',
   LAST_OWNER: 'لازم يفضل صاحب سنتر واحد على الأقل.',
+  PLAN_LIMIT_REACHED: 'وصلت للحد المسموح في باقتك. رقّي الباقة أو وقّف حاجة مش مستخدمة.',
+  NAME_TAKEN: 'الاسم ده مستخدم قبل كده. اختار اسم تاني.',
+  LAST_ACTIVE_BRANCH: 'لازم يفضل فرع واحد شغّال على الأقل.',
+  BRANCH_INACTIVE: 'الفرع ده متوقف. فعّله الأول.',
 };

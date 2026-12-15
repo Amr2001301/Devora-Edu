@@ -26,4 +26,8 @@ export const errorsEn: Record<ErrorCode, string> = {
   MEMBER_ALREADY_EXISTS: 'This person is already a member of the center.',
   CANNOT_DISABLE_SELF: "You can't disable your own account.",
   LAST_OWNER: 'The center must keep at least one owner.',
+  PLAN_LIMIT_REACHED: 'You have reached your plan limit. Upgrade your plan or deactivate something you no longer use.',
+  NAME_TAKEN: 'That name is already in use. Choose another one.',
+  LAST_ACTIVE_BRANCH: 'At least one branch must stay active.',
+  BRANCH_INACTIVE: 'This branch is inactive. Activate it first.',
 };

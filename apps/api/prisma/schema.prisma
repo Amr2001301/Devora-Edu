@@ -94,6 +94,7 @@ model Center {
   branches          Branch[]
   memberships       Membership[]
   membershipBranches MembershipBranch[]
+  rooms             Room[]
   auditLogs         AuditLog[]
 }
 
@@ -113,9 +114,31 @@ model Branch {
   updatedAt DateTime @updatedAt
 
   memberships MembershipBranch[]
+  rooms       Room[]
 
   @@unique([centerId, id])
+  @@unique([centerId, name])
   @@index([centerId])
+}
+
+/// A teaching room inside a branch. Groups are scheduled into rooms (slice 5: no double booking).
+/// Rooms are never hard-deleted (schedules and attendance will reference them): deactivate instead.
+model Room {
+  id        String   @id @default(uuid()) @db.Uuid
+  centerId  String   @db.Uuid
+  center    Center   @relation(fields: [centerId], references: [id])
+  branchId  String   @db.Uuid
+  branch    Branch   @relation(fields: [centerId, branchId], references: [centerId, id])
+  name      String
+  /// Seats. Used to warn when a group is bigger than its room.
+  capacity  Int
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([centerId, id])
+  @@unique([branchId, name])
+  @@index([centerId, branchId])
 }
 
 /// A user's access to one center: roles + status + branch scope.

@@ -48,4 +48,19 @@ export const Errors = {
   memberAlreadyExists: make('MEMBER_ALREADY_EXISTS', HttpStatus.CONFLICT),
   cannotDisableSelf: make('CANNOT_DISABLE_SELF', HttpStatus.BAD_REQUEST),
   lastOwner: make('LAST_OWNER', HttpStatus.BAD_REQUEST),
+
+  planLimitReached: make('PLAN_LIMIT_REACHED', HttpStatus.FORBIDDEN),
+  nameTaken: make('NAME_TAKEN', HttpStatus.CONFLICT),
+  lastActiveBranch: make('LAST_ACTIVE_BRANCH', HttpStatus.BAD_REQUEST),
+  branchInactive: make('BRANCH_INACTIVE', HttpStatus.BAD_REQUEST),
 } as const;
+
+/** true for a Prisma unique-constraint violation (P2002), e.g. a concurrent duplicate name. */
+export function isUniqueViolation(e: unknown): boolean {
+  return typeof e === 'object' && e !== null && (e as { code?: unknown }).code === 'P2002';
+}
+
+/** Trims and collapses inner whitespace so "قاعة  1" and "قاعة 1" are the same name. */
+export function normalizeName(name: string): string {
+  return name.trim().replace(/\s+/g, ' ');
+}

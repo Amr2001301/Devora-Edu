@@ -33,6 +33,11 @@ export const ERROR_CODES = [
   'MEMBER_ALREADY_EXISTS',
   'CANNOT_DISABLE_SELF',
   'LAST_OWNER',
+  // center / branches / rooms
+  'PLAN_LIMIT_REACHED',
+  'NAME_TAKEN',
+  'LAST_ACTIVE_BRANCH',
+  'BRANCH_INACTIVE',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
