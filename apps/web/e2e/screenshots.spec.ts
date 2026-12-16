@@ -132,7 +132,7 @@ test('student profile: add guardian dialog (mobile)', async ({ page, context, ba
   await setPrefs(context, baseURL!, 'ar', 'light');
   await page.setViewportSize(DEVICES.mobile);
   await page.goto('/dev/screens/students/s1');
-  await page.getByRole('button', { name: 'إضافة' }).click();
+  await page.getByRole('button', { name: 'ولي أمر', exact: true }).click();
   await page.getByRole('dialog').waitFor();
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(OUT, 'state-student-add-guardian-mobile.png') });

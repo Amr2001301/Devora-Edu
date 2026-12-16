@@ -273,7 +273,7 @@ test('new student: a known guardian number links the sibling; a twin warns befor
 test('student profile: guardians (add, main contact, remove), edit details, drop out and back', async ({ page }) => {
   await page.goto('/dev/screens/students/s1');
   const name = (await page.getByRole('heading', { level: 1 }).innerText()).trim();
-  await page.getByRole('button', { name: 'إضافة', exact: true }).click();
+  await page.getByRole('button', { name: 'ولي أمر', exact: true }).click();
   const add = page.getByRole('dialog', { name: `إضافة ولي أمر لـ${name}` });
   await add.getByLabel('موبايل ولي الأمر').fill('01277778888');
   await add.getByLabel('اسم ولي الأمر').fill('هدى السيد');

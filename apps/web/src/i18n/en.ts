@@ -3,6 +3,7 @@ import type { Messages } from './ar';
 export const en: Messages = {
   app: { name: 'Devora Edu', tagline: 'Run your center with calm and clarity' },
   common: {
+    breadcrumb: 'Breadcrumb', done: 'Done',
     save: 'Save', cancel: 'Cancel', confirm: 'Confirm', close: 'Close', back: 'Back', next: 'Next',
     search: 'Search', filter: 'Filter', export: 'Export', more: 'More', undo: 'Undo', retry: 'Try again',
     loading: 'Loading…', required: 'Required', optional: 'Optional', all: 'All', today: 'Today',
@@ -48,6 +49,15 @@ export const en: Messages = {
     count: '{count} students',
   },
   student: {
+    kpiCodeLine: 'For attendance and receipts',
+    listSummary: 'Students summary', kpiActive: 'Active students', kpiOfAll: 'of {count} registered', kpiNew: 'Registered this month', kpiNewLine: 'Since the 1st of the month', kpiInactive: 'Dropped out', kpiInactiveLine: 'Reactivate them from their profile',
+    inactiveTitle: 'This student dropped out', summaryLabel: 'Student summary', kpiPrimary: 'Main: {name}', kpiNoSiblings: 'No siblings in the center',
+    kpiSince: 'Registered', kpiConsent: 'Guardian consent', kpiConsentOk: 'Recorded', guardiansBody: 'Who we contact about absences and fees.',
+    addGuardianShort: 'Guardian', detailsBody: "The student's essential details.", timelineConsent: 'Guardian consent recorded', timelineRegistered: 'Student registered in the center',
+    statusCard: 'Student status', statusActiveBody: 'The student is active. If they stop attending you can mark them as dropped out; their data is kept.', callShort: 'Call', whatsappShort: 'WhatsApp',
+    stepsTitle: 'Registration steps', newBadge: 'New', stepStudentSub: 'Name, grade and branch', stepGuardiansSub: 'By mobile — siblings link automatically',
+    stepConsent: 'Consent & save', stepConsentSub: "Guardian's consent to the data", stepConsentBody: "Last step before saving. The consent is recorded in the student's profile.",
+    sectionStudentBody: 'Only the essentials — as little data about the student as possible.',
     back: 'Students', statusLabel: 'Student status', branch: 'Branch', all: 'All branches', grades: 'All grades', sortLabel: 'Sort',
     tabActive: 'Active', tabInactive: 'Dropped out', primary: 'Main contact', codeLabel: 'Code {code}',
     newTitle: 'New student', newBody: 'Register the student and their guardian in under a minute. The code is generated for you.',

@@ -1,13 +1,14 @@
 'use client';
 
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CirclePause, History, Pencil, Phone, Power, ShieldCheck, Star, Trash2, UserPlus, Users } from 'lucide-react';
+import { CalendarDays, Hash, CirclePause, GraduationCap, HeartHandshake, History, IdCard, MapPin, MessageCircle, Pencil, Phone, Power, ShieldCheck, Star, Trash2, UserPlus, Users } from 'lucide-react';
 import { normalizeEgMobile, translateError, type Grade, type GuardianRelation } from '@devora/shared';
 import { usePrefs } from '@/components/providers';
-import { Avatar, Badge, Button, Card, CardHeader, IconButton, Input, Modal, Select, useToast } from '@/components/ui';
+import { AttentionBar, Avatar, Breadcrumbs, Button, FieldRows, IconButton, Input, KpiCard, Modal, Pill, SectionCard, Select, buttonClass, useToast } from '@/components/ui';
+import { telHref, whatsappHref } from '@/lib/contact';
 import { cn } from '@/lib/cn';
-import { ChipRadios, ContactButtons, RELATIONS, StudentCode, StudentStatus, useGradeLabel, useGradeOptions, useGuardianLookup, useRelationLabel } from './common';
+import { ChipRadios, ContactButtons, RELATIONS, StudentCode, useGradeLabel, useGradeOptions, useGuardianLookup, useRelationLabel } from './common';
 import type { ProfileActions, Result, StudentBranch, StudentDetail, StudentGuardian, StudentRoutes } from './types';
 
 type Dialog =
@@ -26,7 +27,7 @@ type Dialog =
 export function StudentProfile({ student, branches, actions, routes, onChange }: {
   student: StudentDetail; branches: StudentBranch[]; actions: ProfileActions; routes: StudentRoutes; onChange: (s: StudentDetail) => void;
 }) {
-  const { t, f, date, locale } = usePrefs();
+  const { t, f, date, num, locale } = usePrefs();
   const { show } = useToast();
   const gradeLabel = useGradeLabel();
   const relationLabel = useRelationLabel();
@@ -47,70 +48,83 @@ export function StudentProfile({ student, branches, actions, routes, onChange }:
   }
   const toastError = (r: Result<unknown>) => { if (!r.ok) show({ tone: 'error', title: translateError(r.code, locale) }); };
 
+  const primary = s.guardians.find((g) => g.primary) ?? s.guardians[0];
+  const day = (iso: string) => date(new Date(iso), { dateStyle: 'medium' });
+
   return (
     <>
-      <nav aria-label={t.student.back} className="mb-4">
-        <Link href={routes.list} className="inline-flex items-center gap-1.5 rounded-sm text-sm text-ink2 hover:text-brand focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus/30">
-          <ArrowLeft aria-hidden className="flip-rtl size-4" />{t.student.back}
-        </Link>
-      </nav>
-
-      <header className="surface mb-6 flex flex-wrap items-center gap-4 rounded-2xl p-5 sm:gap-5 sm:p-6">
-        <Avatar name={s.name} size="lg" />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="display min-w-0 text-xl font-semibold text-ink [overflow-wrap:anywhere] sm:text-2xl">{s.name}</h1>
-            <StudentCode code={s.code} />
+      <section aria-labelledby="student-name" className="surface relative mb-5 overflow-hidden rounded-2xl">
+        <span aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_90%_at_100%_0%,var(--glow-accent),transparent_55%)] ltr:bg-[radial-gradient(120%_90%_at_0%_0%,var(--glow-accent),transparent_55%)]" />
+        <div className="relative flex flex-col gap-5 p-5 sm:p-7">
+          <Breadcrumbs items={[{ label: t.nav.students, href: routes.list }, { label: s.name }]} />
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+              <span className="rounded-full p-1 ring-2 ring-accent/40 ring-offset-2 ring-offset-card"><Avatar name={s.name} size="lg" /></span>
+              <div className="min-w-0">
+                <h1 id="student-name" className="display text-2xl font-semibold leading-tight text-ink [overflow-wrap:anywhere] sm:text-3xl">{s.name}</h1>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <StudentCode code={s.code} />
+                  <Pill tone="info" dot={false} icon={<GraduationCap aria-hidden className="size-3.5" />}>{gradeLabel(s.grade)}</Pill>
+                  {s.active ? <Pill tone="success">{t.students.active}</Pill> : <Pill tone="warning">{t.students.inactive}</Pill>}
+                  {multiBranch && <Pill tone="neutral" dot={false} icon={<MapPin aria-hidden className="size-3.5" />}>{s.branchName}</Pill>}
+                </div>
+                {primary && (
+                  <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink2">
+                    <Phone aria-hidden className="size-3.5" />
+                    <span>{t.student.primary}:</span>
+                    <span className="font-medium text-ink">{primary.name}</span>
+                    <bdi dir="ltr" className="tabular">{primary.phone}</bdi>
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 max-sm:[&>*]:grow">
+              {primary && <ContactActions name={primary.name} phone={primary.phone} />}
+              <Button variant="primary" iconStart={<Pencil className="size-4" />} onClick={() => setDialog({ kind: 'edit' })}>{t.student.edit}</Button>
+            </div>
           </div>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink2">
-            <span>{gradeLabel(s.grade)}</span>
-            {multiBranch && <><span aria-hidden>·</span><span>{s.branchName}</span></>}
-            <span aria-hidden>·</span>
-            <StudentStatus active={s.active} />
-          </p>
         </div>
-        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <Button iconStart={<Pencil className="size-4" />} onClick={() => setDialog({ kind: 'edit' })}>{t.student.edit}</Button>
-          {s.active ? (
-            <Button variant="ghost" iconStart={<Power className="size-4" />} onClick={() => setDialog({ kind: 'deactivate' })}>{t.student.deactivate}</Button>
-          ) : (
-            <Button variant="primary" loading={busy} onClick={async () => toastError(await run(() => actions.setActive(true), f(t.student.activated, { name: s.name })))}>
-              {t.student.activate}
-            </Button>
-          )}
-        </div>
-      </header>
+      </section>
 
       {!s.active && (
-        <p role="status" className="mb-6 flex items-start gap-3 rounded-2xl border border-warning/30 bg-warning-soft p-4 text-sm text-ink">
-          <CirclePause aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />{t.student.inactiveBanner}
-        </p>
+        <div className="mb-5">
+          <AttentionBar icon={<CirclePause />} title={t.student.inactiveTitle} text={t.student.inactiveBanner}>
+            <Button variant="primary" loading={busy} iconStart={<Power className="size-4" />}
+              onClick={async () => toastError(await run(() => actions.setActive(true), f(t.student.activated, { name: s.name })))}>
+              {t.student.activate}
+            </Button>
+          </AttentionBar>
+        </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <dl aria-label={t.student.summaryLabel} className="mb-6 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        <KpiCard icon={<Users />} label={t.student.guardians} value={num(s.guardians.length)} line={primary ? f(t.student.kpiPrimary, { name: primary.name }) : undefined} />
+        <KpiCard icon={<HeartHandshake />} label={t.student.siblings} value={num(s.siblings.length)} line={s.siblings.length ? s.siblings.map((x) => x.name.split(' ')[0]).join('، ') : t.student.kpiNoSiblings} />
+        <KpiCard icon={<CalendarDays />} label={t.student.kpiSince} value={date(new Date(s.createdAt), { month: 'long' })} line={[date(new Date(s.createdAt), { year: 'numeric' }), s.createdBy ? f(t.student.by, { name: s.createdBy }) : null].filter(Boolean).join(' · ')} />
+        <KpiCard icon={<Hash />} label={t.students.code} value={String(s.code)} line={t.student.kpiCodeLine} />
+      </dl>
+
+      <div className="grid items-start gap-6 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-8">
-          <Card padded={false}>
-            <div className="p-5 pb-0 sm:p-6 sm:pb-0">
-              <CardHeader
-                icon={<Users />} title={t.student.guardians}
-                action={s.guardians.length < 3 && <Button size="sm" iconStart={<UserPlus className="size-4" />} onClick={() => setDialog({ kind: 'addGuardian' })}>{t.common.add}</Button>}
-                className="mb-3"
-              />
-            </div>
+          <SectionCard
+            icon={<Users />} title={t.student.guardians} description={t.student.guardiansBody} padded={false}
+            trailing={s.guardians.length < 3 && <Button size="sm" iconStart={<UserPlus className="size-4" />} onClick={() => setDialog({ kind: 'addGuardian' })}>{t.student.addGuardianShort}</Button>}
+          >
             <ul className="divide-y divide-line">
               {s.guardians.map((g) => (
-                <li key={g.id} className="flex flex-wrap items-center gap-3 px-5 py-4 sm:px-6">
-                  <Avatar name={g.name} size="sm" />
+                <li key={g.id} className="flex flex-wrap items-center gap-4 px-5 py-4 sm:px-6">
+                  <Avatar name={g.name} />
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-ink [overflow-wrap:anywhere]">{g.name}</span>
-                      <Badge size="sm">{relationLabel(g.relation)}</Badge>
-                      {g.primary && <Badge size="sm" tone="info" icon={<Star className="size-3" />}>{t.student.primary}</Badge>}
+                      <span className="font-semibold text-ink [overflow-wrap:anywhere]">{g.name}</span>
+                      <Pill tone="neutral" dot={false}>{relationLabel(g.relation)}</Pill>
+                      {g.primary && <Pill tone="accent" dot={false} icon={<Star aria-hidden className="size-3" />}>{t.student.primary}</Pill>}
                     </p>
-                    <p className="mt-0.5 text-sm text-ink2"><bdi dir="ltr" className="tabular">{g.phone}</bdi></p>
+                    <p className="mt-1 text-sm text-ink2"><bdi dir="ltr" className="tabular">{g.phone}</bdi></p>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <ContactButtons name={g.name} phone={g.phone} />
+                    <span aria-hidden className="mx-1 h-6 w-px bg-line" />
                     {!g.primary && (
                       <IconButton size="sm" label={f(t.student.setPrimary, { name: g.name })} icon={<Star className="size-4" />} disabled={busy}
                         onClick={async () => toastError(await run(() => actions.setPrimary(g.id), t.student.saved))} />
@@ -124,31 +138,36 @@ export function StudentProfile({ student, branches, actions, routes, onChange }:
               ))}
             </ul>
             {s.guardians.length >= 3 && <p className="border-t border-line px-6 py-3 text-sm text-ink2">{t.student.guardianLimit}</p>}
-          </Card>
+          </SectionCard>
 
-          <Card>
-            <CardHeader icon={<Pencil />} title={t.student.details} action={<Button size="sm" variant="ghost" onClick={() => setDialog({ kind: 'edit' })}>{t.common.edit}</Button>} />
-            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-              <Detail label={t.students.grade}>{gradeLabel(s.grade)}</Detail>
-              {multiBranch && <Detail label={t.student.branch}>{s.branchName}</Detail>}
-              <Detail label={t.student.studentPhone}>{s.phone ? <bdi dir="ltr" className="tabular">{s.phone}</bdi> : null}</Detail>
-              <Detail label={t.student.school}>{s.school}</Detail>
-              <Detail label={t.student.notes} wide>{s.notes ? <span className="whitespace-pre-line">{s.notes}</span> : null}</Detail>
-            </dl>
-          </Card>
+          <SectionCard icon={<IdCard />} title={t.student.details} description={t.student.detailsBody} padded={false}
+            trailing={<Button size="sm" variant="ghost" iconStart={<Pencil className="size-4" />} onClick={() => setDialog({ kind: 'edit' })}>{t.common.edit}</Button>}>
+            <FieldRows
+              empty={t.student.none}
+              fields={[
+                { label: t.students.grade, value: gradeLabel(s.grade) },
+                ...(multiBranch ? [{ label: t.student.branch, value: s.branchName }] : []),
+                { label: t.student.studentPhone, value: s.phone, ltr: true },
+                { label: t.student.school, value: s.school },
+              ]}
+            />
+            <div className="px-5 py-4 sm:px-6">
+              <p className="text-sm text-ink2">{t.student.notes}</p>
+              <p className={cn('mt-1 whitespace-pre-line text-md', s.notes ? 'text-ink' : 'text-ink2')}>{s.notes ?? t.student.none}</p>
+            </div>
+          </SectionCard>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-6 lg:col-span-4">
-          <Card>
-            <CardHeader icon={<Users />} title={t.student.siblings} className="mb-3" />
+        <aside className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-24 lg:col-span-4">
+          <SectionCard icon={<HeartHandshake />} title={t.student.siblings}>
             {s.siblings.length ? (
               <ul className="flex flex-col gap-2">
                 {s.siblings.map((x) => (
                   <li key={x.id}>
-                    <Link href={routes.profile(x.id)} className="flex items-center gap-3 rounded-xl border border-line p-3 transition-base hover:border-ink3 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus/30">
+                    <Link href={routes.profile(x.id)} className="flex items-center gap-3 rounded-xl border border-line p-3 transition-base hover:border-accent/50 hover:bg-accent-soft/40 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus/30">
                       <Avatar name={x.name} size="sm" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium text-ink">{x.name}</span>
+                        <span className="block truncate font-semibold text-ink">{x.name}</span>
                         {!x.active && <span className="text-xs text-warning">{t.students.inactive}</span>}
                       </span>
                       <StudentCode code={x.code} />
@@ -157,29 +176,23 @@ export function StudentProfile({ student, branches, actions, routes, onChange }:
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-ink2">{t.student.noSiblings}</p>
+              <p className="rounded-xl border border-dashed border-line2 px-4 py-5 text-center text-sm text-ink2">{t.student.noSiblings}</p>
             )}
-          </Card>
+          </SectionCard>
 
-          <Card>
-            <CardHeader icon={<History />} title={t.student.history} className="mb-3" />
-            <ul className="flex flex-col gap-3 text-sm">
-              <li className="flex gap-3">
-                <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
-                <span>
-                  <span className="block text-ink">{f(t.student.consentOn, { date: date(new Date(s.consentAt), { dateStyle: 'medium' }) })}</span>
-                  {s.consentBy && <span className="block text-ink2">{f(t.student.by, { name: s.consentBy })}</span>}
-                </span>
-              </li>
-              <li className="flex gap-3">
-                <UserPlus aria-hidden className="mt-0.5 size-4 shrink-0 text-ink2" />
-                <span>
-                  <span className="block text-ink">{f(t.student.registered, { date: date(new Date(s.createdAt), { dateStyle: 'medium' }) })}</span>
-                  {s.createdBy && <span className="block text-ink2">{f(t.student.by, { name: s.createdBy })}</span>}
-                </span>
-              </li>
-            </ul>
-          </Card>
+          <SectionCard icon={<History />} title={t.student.history}>
+            <ol className="relative flex flex-col gap-5 ps-5 before:absolute before:inset-y-1.5 before:start-1.5 before:w-px before:bg-line">
+              <TimelineItem tone="success" title={t.student.timelineConsent} at={day(s.consentAt)} by={s.consentBy} />
+              <TimelineItem tone="accent" title={t.student.timelineRegistered} at={day(s.createdAt)} by={s.createdBy} />
+            </ol>
+          </SectionCard>
+
+          <SectionCard icon={<Power />} title={t.student.statusCard}>
+            <p className="mb-4 text-sm text-ink2">{s.active ? t.student.statusActiveBody : t.student.inactiveBanner}</p>
+            {s.active ? (
+              <Button variant="danger" size="sm" iconStart={<Power className="size-4" />} onClick={() => setDialog({ kind: 'deactivate' })}>{t.student.deactivate}</Button>
+            ) : null}
+          </SectionCard>
         </aside>
       </div>
 
@@ -231,13 +244,30 @@ export function StudentProfile({ student, branches, actions, routes, onChange }:
   );
 }
 
-function Detail({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
-  const { t } = usePrefs();
+function TimelineItem({ tone, title, at, by }: { tone: 'success' | 'accent'; title: string; at: string; by: string | null }) {
+  const { t, f } = usePrefs();
   return (
-    <div className={cn('min-w-0', wide && 'sm:col-span-2')}>
-      <dt className="text-sm text-ink2">{label}</dt>
-      <dd className="mt-0.5 text-md text-ink [overflow-wrap:anywhere]">{children ?? <span className="text-ink2">{t.student.none}</span>}</dd>
-    </div>
+    <li className="relative">
+      <span aria-hidden className={cn('absolute -start-5 top-1.5 size-3 rounded-full ring-4 ring-card', tone === 'success' ? 'bg-success' : 'bg-accent-strong')} />
+      <p className="font-semibold text-ink">{title}</p>
+      <p className="mt-0.5 text-sm text-ink2">{at}{by ? ` · ${f(t.student.by, { name: by })}` : ''}</p>
+    </li>
+  );
+}
+
+/** Labeled call / WhatsApp buttons for the page header. */
+function ContactActions({ name, phone }: { name: string; phone: string }) {
+  const { t, f } = usePrefs();
+  const tel = telHref(phone);
+  const wa = whatsappHref(phone);
+  if (!tel || !wa) return null;
+  return (
+    <>
+      <a href={tel} className={buttonClass('secondary')} aria-label={f(t.student.call, { name })}><Phone aria-hidden className="size-4" />{t.student.callShort}</a>
+      <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary')} aria-label={f(t.student.whatsapp, { name })}>
+        <MessageCircle aria-hidden className="size-4" />{t.student.whatsappShort}
+      </a>
+    </>
   );
 }
 

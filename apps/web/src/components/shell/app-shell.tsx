@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import type { CenterRole } from '@devora/shared';
 import { Sidebar } from './sidebar';
 import { Header, type Branch } from './header';
+import { Breadcrumbs, type Crumb } from '../ui/page-kit';
 
 /** Admin layout: fixed sidebar + glass header + content (max 1440, 12-col friendly). */
 export function AppShell({
@@ -21,11 +22,15 @@ export function AppShell({
 }
 
 /** Page header for the List/Detail/Form templates: one title, one main action. */
-export function PageHeader({ title, eyebrow, description, actions }: { title: string; eyebrow?: ReactNode; description?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({ title, eyebrow, crumbs, description, actions }: {
+  title: string; eyebrow?: ReactNode; description?: ReactNode; actions?: ReactNode;
+  /** Where this page sits (replaces back arrows): e.g. Students › New student. */
+  crumbs?: Crumb[];
+}) {
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        {eyebrow && <p className="eyebrow mb-2 max-md:hidden">{eyebrow}</p>}
+        {crumbs ? <Breadcrumbs items={crumbs} className="mb-3" /> : eyebrow && <p className="eyebrow mb-2 max-md:hidden">{eyebrow}</p>}
         <h1 className="display text-2xl font-semibold text-ink max-md:hidden lg:text-3xl">{title}</h1>
         {description && <p className="mt-2 text-sm text-ink2 md:text-md">{description}</p>}
       </div>

@@ -5,6 +5,7 @@
 export const ar = {
   app: { name: 'Devora Edu', tagline: 'إدارة السنتر بهدوء ووضوح' },
   common: {
+    breadcrumb: 'مسار الصفحة', done: 'خلصت',
     save: 'حفظ', cancel: 'إلغاء', confirm: 'تأكيد', close: 'إغلاق', back: 'رجوع', next: 'التالي',
     search: 'بحث', filter: 'تصفية', export: 'تصدير', more: 'المزيد', undo: 'تراجع', retry: 'جرّب تاني',
     loading: 'جاري التحميل…', required: 'مطلوب', optional: 'اختياري', all: 'الكل', today: 'النهارده',
@@ -50,6 +51,15 @@ export const ar = {
     count: '{count} طالب',
   },
   student: {
+    kpiCodeLine: 'للحضور والإيصالات',
+    listSummary: 'ملخص الطلاب', kpiActive: 'طلاب منتظمين', kpiOfAll: 'من {count} طالب مسجّل', kpiNew: 'اتسجّلوا الشهر ده', kpiNewLine: 'من أول الشهر لحد النهارده', kpiInactive: 'منقطعين', kpiInactiveLine: 'تقدر ترجّعهم من ملفهم',
+    inactiveTitle: 'الطالب ده منقطع', summaryLabel: 'ملخص الطالب', kpiPrimary: 'الأساسي: {name}', kpiNoSiblings: 'مفيش إخوات في السنتر',
+    kpiSince: 'مسجّل من', kpiConsent: 'موافقة ولي الأمر', kpiConsentOk: 'متسجّلة', guardiansBody: 'اللي بنكلّمهم في الغياب والمصروفات.',
+    addGuardianShort: 'ولي أمر', detailsBody: 'البيانات الأساسية للطالب.', timelineConsent: 'اتسجّلت موافقة ولي الأمر', timelineRegistered: 'اتسجّل الطالب في السنتر',
+    statusCard: 'حالة الطالب', statusActiveBody: 'الطالب منتظم. لو بطّل يحضر تقدر توقفه، وبياناته بتفضل محفوظة.', callShort: 'اتصال', whatsappShort: 'واتساب',
+    stepsTitle: 'خطوات التسجيل', newBadge: 'جديد', stepStudentSub: 'الاسم والمرحلة والفرع', stepGuardiansSub: 'بالموبايل، والإخوات بيتربطوا لوحدهم',
+    stepConsent: 'الموافقة والحفظ', stepConsentSub: 'موافقة ولي الأمر على البيانات', stepConsentBody: 'خطوة أخيرة قبل الحفظ. الموافقة بتتسجّل في ملف الطالب.',
+    sectionStudentBody: 'البيانات الأساسية بس — أقل بيانات ممكنة عن الطالب.',
     back: 'الطلاب', statusLabel: 'حالة الطالب', branch: 'الفرع', all: 'كل الفروع', grades: 'كل المراحل', sortLabel: 'الترتيب',
     tabActive: 'منتظمين', tabInactive: 'منقطعين', primary: 'التواصل الأساسي', codeLabel: 'كود {code}',
     // new student (W5)

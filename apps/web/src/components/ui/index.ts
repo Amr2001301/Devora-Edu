@@ -17,3 +17,4 @@ export * from './kbd';
 export * from './spinner';
 export * from './charts';
 export * from './kpi-card';
+export * from './page-kit';

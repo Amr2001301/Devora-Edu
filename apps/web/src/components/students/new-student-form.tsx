@@ -2,11 +2,11 @@
 
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { CircleCheck, Info, Plus, ShieldCheck, Trash2, UserPlus, UserRound, Users } from 'lucide-react';
+import { CircleCheck, Plus, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { normalizeEgMobile, translateError, type Grade, type GuardianRelation } from '@devora/shared';
 import { usePrefs } from '@/components/providers';
 import { PageHeader } from '@/components/shell/app-shell';
-import { Button, Card, CardHeader, Checkbox, IconButton, Input, Kbd, Modal, Select, buttonClass, useToast } from '@/components/ui';
+import { Button, Card, FormLayout, FormSection, IconButton, Input, Kbd, Modal, Select, buttonClass, useToast, type FormStep } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { ChipRadios, RELATIONS, StudentCode, useGradeLabel, useGradeOptions, useGuardianLookup, useRelationLabel } from './common';
 import type { GuardianMatch, NewStudentActions, NewStudentInput, StudentBranch, StudentDetail, StudentRoutes } from './types';
@@ -130,11 +130,14 @@ export function NewStudentForm({ branches, defaultBranchId, actions, routes }: {
     setGuardians([g]); setPrimaryKey(g.key); setMatches({}); setConsent(false); setErrors({}); setSaved(null);
   }
 
+  const crumbs = [{ label: t.nav.students, href: routes.list }, { label: t.student.newTitle }];
+
   if (saved) {
     return (
       <>
-        <PageHeader eyebrow={`${t.nav.groupDaily} · ${t.nav.students}`} title={t.student.newTitle} />
-        <Card className="mx-auto max-w-xl text-center" role="status">
+        <PageHeader crumbs={crumbs} title={t.student.newTitle} />
+        <Card className="relative mx-auto max-w-xl overflow-hidden text-center" role="status">
+          <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-[radial-gradient(ellipse_at_top,var(--glow-accent),transparent_70%)]" />
           <span aria-hidden className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-success-soft text-success"><CircleCheck className="size-7" /></span>
           <h2 className="text-xl font-semibold text-ink">{f(t.student.savedTitle, { name: saved.name })}</h2>
           <p className="mx-auto mt-2 max-w-sm text-sm text-ink2">{t.student.savedBody}</p>
@@ -148,16 +151,22 @@ export function NewStudentForm({ branches, defaultBranchId, actions, routes }: {
     );
   }
 
-  const filledGuardian = guardians[0];
-  const firstMatch = filledGuardian ? matches[filledGuardian.key] : undefined;
+  const studentDone = name.trim().split(/\s+/).filter(Boolean).length >= 2 && !!grade;
+  const guardiansDone = guardians.every((g) => normalizeEgMobile(g.phone) && (matches[g.key] || g.name.trim().length >= 2));
+  const firstGuardian = guardians[0];
+  const guardianLabel = firstGuardian ? (matches[firstGuardian.key]?.name ?? firstGuardian.name.trim()) : '';
+  const steps: FormStep[] = [
+    { id: 'student', num: '01', label: t.student.sectionStudent, sub: studentDone ? `${name.trim()} · ${gradeLabel(grade as Grade)}` : t.student.stepStudentSub, done: studentDone },
+    { id: 'guardians', num: '02', label: t.student.sectionGuardians, sub: guardiansDone && guardianLabel ? guardianLabel : t.student.stepGuardiansSub, done: guardiansDone },
+    { id: 'consent', num: '03', label: t.student.stepConsent, sub: t.student.stepConsentSub, done: consent },
+  ];
 
   return (
     <>
-      <PageHeader eyebrow={`${t.nav.groupDaily} · ${t.nav.students}`} title={t.student.newTitle} description={t.student.newBody} />
-      <form id={formId} noValidate onSubmit={onSubmit} className="grid gap-6 pb-28 lg:grid-cols-12">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-8">
-          <Card>
-            <CardHeader icon={<UserRound />} title={t.student.sectionStudent} />
+      <PageHeader crumbs={crumbs} title={t.student.newTitle} description={t.student.newBody} />
+      <form id={formId} noValidate onSubmit={onSubmit} className="pb-28">
+        <FormLayout steps={steps} title={t.student.stepsTitle} badge={t.student.newBadge} info={<><span className="font-semibold">{t.student.afterSave}: </span>{t.student.afterSaveBody}</>}>
+          <FormSection id="student" num="01" title={t.student.sectionStudent} description={t.student.sectionStudentBody} invalid={!!(errors.name || errors.grade || errors.phone)}>
             <div className="grid gap-5 sm:grid-cols-2">
               <Input
                 label={t.student.fullName} hint={t.student.fullNameHint} required autoFocus maxLength={120} autoComplete="off"
@@ -172,16 +181,16 @@ export function NewStudentForm({ branches, defaultBranchId, actions, routes }: {
                 <Select label={t.student.branch} required options={usable.map((b) => ({ value: b.id, label: b.name }))} value={branchId} onChange={(e) => setBranchId(e.target.value)} />
               )}
             </div>
-            <div className="mt-5 border-t border-line pt-4">
+            <div className="mt-6 rounded-xl border border-dashed border-line2">
               <button
                 type="button" aria-expanded={more} onClick={() => setMore((v) => !v)}
-                className="flex w-full items-center justify-between gap-3 rounded-sm text-start text-sm font-medium text-brand hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus/30"
+                className="flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-start text-sm focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus/30"
               >
-                <span>{t.student.more} <span className="font-regular text-ink2">· {t.student.moreHint}</span></span>
-                <Plus aria-hidden className={cn('size-4 shrink-0 transition-base', more && 'rotate-45')} />
+                <span><span className="font-semibold text-ink">{t.student.more}</span> <span className="text-ink2">· {t.student.moreHint}</span></span>
+                <span aria-hidden className="inline-flex size-7 items-center justify-center rounded-full border border-line2 text-ink2"><Plus className={cn('size-4 transition-base', more && 'rotate-45')} /></span>
               </button>
               {more && (
-                <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                <div className="grid gap-5 border-t border-dashed border-line2 p-4 sm:grid-cols-2">
                   <Input label={t.student.studentPhone} optionalLabel={t.common.optional} ltr inputMode="tel" autoComplete="off" value={phone} error={errors.phone}
                     onChange={(e) => { setPhone(e.target.value); setErrors((x) => ({ ...x, phone: undefined })); }} />
                   <Input label={t.student.school} optionalLabel={t.common.optional} maxLength={120} value={school} onChange={(e) => setSchool(e.target.value)} />
@@ -198,10 +207,10 @@ export function NewStudentForm({ branches, defaultBranchId, actions, routes }: {
                 </div>
               )}
             </div>
-          </Card>
+          </FormSection>
 
-          <Card>
-            <CardHeader icon={<Users />} title={t.student.sectionGuardians} description={t.student.sectionGuardiansBody} />
+          <FormSection id="guardians" num="02" title={t.student.sectionGuardians} description={t.student.sectionGuardiansBody}
+            invalid={guardians.some((_, i) => errors[`g${i}.phone`] || errors[`g${i}.name`])}>
             <ol className="flex flex-col gap-4">
               {guardians.map((g, i) => (
                 <GuardianFields
@@ -222,57 +231,38 @@ export function NewStudentForm({ branches, defaultBranchId, actions, routes }: {
                 />
               ))}
             </ol>
-            <div className="mt-4">
+            <div className="mt-5">
               {guardians.length < 3 ? (
-                <Button variant="ghost" iconStart={<Plus className="size-4" />} onClick={() => setGuardians((l) => [...l, blankGuardian(l.some((x) => x.relation === 'MOTHER') ? 'OTHER' : 'MOTHER')])}>
-                  {t.student.addGuardian}
-                </Button>
+                <button
+                  type="button"
+                  onClick={() => setGuardians((l) => [...l, blankGuardian(l.some((x) => x.relation === 'MOTHER') ? 'OTHER' : 'MOTHER')])}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line2 px-4 py-3 text-sm font-semibold text-accent-strong transition-base hover:border-accent hover:bg-accent-soft/50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus/30"
+                >
+                  <Plus aria-hidden className="size-4" />{t.student.addGuardian}
+                </button>
               ) : (
                 <p className="text-sm text-ink2">{t.student.guardianLimit}</p>
               )}
             </div>
-          </Card>
+          </FormSection>
 
-          <Card className={cn(errors.consent && 'border-danger')}>
-            <div className="flex items-start gap-3">
-              <span aria-hidden className="mt-0.5 text-accent-strong"><ShieldCheck className="size-5" /></span>
-              <div className="min-w-0">
-                <Checkbox
-                  label={t.student.consent} checked={consent} aria-invalid={errors.consent ? true : undefined}
-                  aria-describedby={`${formId}-consent`}
-                  onChange={(e) => { setConsent(e.target.checked); setErrors((x) => ({ ...x, consent: undefined })); }}
-                  className="font-medium"
-                />
-                <p id={`${formId}-consent`} className={cn('mt-1 text-sm', errors.consent ? 'text-danger' : 'text-ink2')}>{errors.consent ?? t.student.consentHint}</p>
-              </div>
-            </div>
-          </Card>
-        </div>
-
-        <aside className="lg:col-span-4" aria-label={t.student.summary}>
-          <div className="flex flex-col gap-4 lg:sticky lg:top-24">
-            <Card>
-              <h2 className="eyebrow mb-3">{t.student.summary}</h2>
-              {name.trim() || grade ? (
-                <dl className="flex flex-col gap-3 text-sm">
-                  <div><dt className="text-ink2">{t.students.name}</dt><dd className="font-medium text-ink [overflow-wrap:anywhere]">{name.trim() || '—'}</dd></div>
-                  <div><dt className="text-ink2">{t.students.grade}</dt><dd className="text-ink">{grade ? gradeLabel(grade) : '—'}</dd></div>
-                  {usable.length > 1 && <div><dt className="text-ink2">{t.student.branch}</dt><dd className="text-ink">{usable.find((b) => b.id === branchId)?.name}</dd></div>}
-                  <div>
-                    <dt className="text-ink2">{t.students.parent}</dt>
-                    <dd className="text-ink">{firstMatch?.name ?? (filledGuardian?.name.trim() || '—')}</dd>
-                  </div>
-                </dl>
-              ) : (
-                <p className="text-sm text-ink2">{t.student.summaryEmpty}</p>
-              )}
-            </Card>
-            <div className="flex gap-3 rounded-2xl border border-line bg-card2 p-4 text-sm text-ink2">
-              <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
-              <p><span className="font-medium text-ink">{t.student.afterSave}: </span>{t.student.afterSaveBody}</p>
-            </div>
-          </div>
-        </aside>
+          <FormSection id="consent" num="03" title={t.student.stepConsent} description={t.student.stepConsentBody} invalid={!!errors.consent}>
+            <label className={cn(
+              'flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-base has-focus-visible:ring-3 has-focus-visible:ring-focus/30',
+              consent ? 'border-accent/50 bg-accent-soft/60' : errors.consent ? 'border-danger bg-danger-soft/40' : 'border-line2 hover:border-ink3',
+            )}>
+              <input
+                type="checkbox" checked={consent} aria-invalid={errors.consent ? true : undefined} aria-describedby={`${formId}-consent`}
+                onChange={(e) => { setConsent(e.target.checked); setErrors((x) => ({ ...x, consent: undefined })); }}
+                className="mt-0.5 size-5 shrink-0 cursor-pointer accent-[var(--accent-strong)]"
+              />
+              <span className="min-w-0">
+                <span className="flex items-center gap-2 font-semibold text-ink"><ShieldCheck aria-hidden className="size-4 text-accent-strong" />{t.student.consent}</span>
+                <span id={`${formId}-consent`} className={cn('mt-1 block text-sm', errors.consent ? 'text-danger' : 'text-ink2')}>{errors.consent ?? t.student.consentHint}</span>
+              </span>
+            </label>
+          </FormSection>
+        </FormLayout>
 
         <div role="region" aria-label={t.student.save} className="glass fixed inset-x-0 bottom-0 z-20 border-t border-line max-md:pb-[env(safe-area-inset-bottom)] md:start-19 lg:start-68">
           <div className="flex items-center justify-end gap-3 px-4 py-3 sm:px-8">

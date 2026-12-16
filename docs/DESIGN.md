@@ -70,6 +70,7 @@
 ## 4. المكوّنات (`apps/web/src/components/ui`)
 
 Button (primary/neutral/secondary/ghost/danger، أحجام، loading) · IconButton (label إجباري) · Field + Input + Select + DatePicker (السبت أول الأسبوع، أسهم RTL) · Checkbox · Card · Badge · AttendanceStatus · Tabs · Modal/Sheet · Toast (مع Undo) · IconTile · Sparkline · ProgressRing · Meter · Skeleton · Avatar · Kbd · Table (ترتيب، كثافة، skeleton، empty) · EmptyState.
+Page kit (`page-kit.tsx`): Breadcrumbs · Pill · SectionCard · FieldRows · AttentionBar · FormLayout (كارت خطوات جانبي مرقّم) · FormSection (لوحة مرقّمة).
 الكل معروض بكل حالاته في `/dev/styleguide`.
 
 ## 5. قواعد ملزمة (بتتختبر)
@@ -86,6 +87,10 @@ Button (primary/neutral/secondary/ghost/danger، أحجام، loading) · IconBu
 ## 6. قوالب الصفحات
 
 5 قوالب فقط: List · Detail · Form · Dashboard · Wizard. شبكة 12 عمود. التفاصيل في `docs/UX.md` §و.
+
+- **مفيش سهم رجوع** في رأس أي صفحة (قرار المالك). مكانه **breadcrumbs** فوق العنوان (`الطلاب › يوسف`)، وآخر عنصر هو الصفحة الحالية (`aria-current`).
+- **Detail**: Hero (glow خفيف + breadcrumbs + avatar + العنوان + pills + أزرار الأكشن) ← شريط KPI كحلي ← كروت أقسام (`SectionCard`) في عمودين.
+- **Form (صفحة إضافة)**: زي العقارات — كارت جانبي ثابت "خطوات التسجيل" بأرقام 01/02/03 بتتحول ✓ لما الجزء يكمل وبتنقل للقسم، وكل قسم لوحة مرقّمة بنفس الرقم. على الموبايل الكارت بيبقى chips فوق النموذج. شريط حفظ ثابت تحت.
 
 ## 7. المراجعة الذاتية قبل عرض أي شاشة
 
@@ -104,3 +109,4 @@ Button (primary/neutral/secondary/ghost/danger، أحجام، loading) · IconBu
 | 2026-12-16 | لوجو Devora الأصلي من المالك: `assets/brand/crystal.png` (512، خلفية شفافة، متقصوص من الصورة الأصلية من غير تعديل في الشكل) + `app-icon-512.png` (البلورة جوه المربع الكحلي `#0a0f1c`). الويب بيستخدم نسخة 256 في `/brand/crystal.png` وأيقونة المتصفح `icon-64.png` و`apple-icon.png`. البلورة بتتعرض دايمًا جوه المربع الكحلي. |
 | 2026-12-16 | تبويب الفريق: كروت KPI (الأعضاء، المدرسين بشريط حد الباقة، الإداريين)، شريط أدوات فيه بحث وفلتر صلاحيات (chips بـ`aria-pressed` وعدد)، جدول على الديسكتوب بيتحول لكروت على الموبايل، الصلاحية = Badge بلون ونص (صاحب السنتر info، مدرس accent، سكرتارية neutral، محاسب warning)، اختيار الصلاحيات والفروع بكروت فيها وصف، ودايالوج كلمة المرور المؤقتة بيظهرها مرة واحدة مع نسخ. `Input`/`Field` عندهم `hideLabel` (الـlabel للقارئ الصوتي بس). الـModal اللي فيه نموذج طويل بيحط الأزرار في `footer` ثابت (`form=`). |
 | 2026-12-16 | شاشات الطلاب (W3/W4/W5): كود الطالب chip بـ`#1042` في اتجاه LTR؛ حالة الطالب أيقونة + نص + لون (منتظم success، منقطع warning)؛ أزرار اتصال وواتساب (`tel:` و`wa.me`) بـ`aria-label` فيه اسم ولي الأمر؛ صلة القرابة chips (radio مخفي + label، والمختار بـ`--accent-soft`)؛ "ولي أمر مسجّل" كارت `--success-soft` بدور status؛ ملف الطالب: رأس فيه الاسم والكود والمرحلة والحالة + عمودين (أولياء الأمور والبيانات / الإخوات والسجل)؛ نموذج طالب جديد بعمود ملخص جانبي وشريط حفظ ثابت تحت (نفس شريط الإعدادات) و`Ctrl+Enter`؛ بعد الحفظ الكود بخط `display` كبير. |
+| 2026-12-16 | ملاحظات المالك على شاشات الطلاب (مش فخمة كفاية، سهم الرجوع، كارت خطوات زي العقارات): page kit جديد، breadcrumbs بدل سهم الرجوع، Hero + KPI كحلي في ملف الطالب، شريط KPI في القايمة، ونموذج الطالب الجديد بكارت خطوات مرقّم ولوحات مرقّمة. نص الحالات الفاضية بـ`--ink2` (ink3 فشل في تباين AA بالإنجليزي). |

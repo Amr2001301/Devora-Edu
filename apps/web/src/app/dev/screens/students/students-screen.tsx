@@ -16,7 +16,7 @@ export function StudentsScreen({ state }: { state?: string }) {
   const fetchPage = useCallback(
     (q: StudentQuery) =>
       view === 'empty'
-        ? Promise.resolve({ ok: true as const, data: { items: [], total: 0, page: 1, pageSize: q.pageSize, counts: { all: 0, active: 0, inactive: 0 } } })
+        ? Promise.resolve({ ok: true as const, data: { items: [], total: 0, page: 1, pageSize: q.pageSize, counts: { all: 0, active: 0, inactive: 0, newThisMonth: 0 } } })
         : store.list(q),
     [store, view],
   );

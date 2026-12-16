@@ -26,7 +26,8 @@ export interface StudentPage {
   total: number;
   page: number;
   pageSize: number;
-  counts: { all: number; active: number; inactive: number };
+  /** Under the current search/filters, ignoring the status tab. `newThisMonth` uses the center's time zone. */
+  counts: { all: number; active: number; inactive: number; newThisMonth: number };
 }
 
 export type StudentStatus = 'all' | 'active' | 'inactive';

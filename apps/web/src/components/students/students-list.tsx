@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CirclePause, Plus, Search, UserPlus, Users } from 'lucide-react';
 import { translateError, type Grade } from '@devora/shared';
 import { usePrefs } from '@/components/providers';
 import { PageHeader } from '@/components/shell/app-shell';
-import { Avatar, Button, Card, EmptyState, IconButton, Input, Select, Table, Tabs, buttonClass, type Column, type SortState } from '@/components/ui';
+import { Avatar, Button, Card, EmptyState, IconButton, Input, KpiCard, Select, Table, Tabs, buttonClass, type Column, type SortState } from '@/components/ui';
 import { ContactButtons, StudentStatus, useGradeLabel, useGradeOptions } from './common';
 import type { Result, StudentBranch, StudentListItem, StudentPage, StudentQuery, StudentRoutes, StudentStatus as Status } from './types';
 
@@ -110,6 +110,13 @@ export function StudentsList({ branches, fetchPage, routes, initialPage }: {
         description={counts ? f(t.students.count, { count: num(counts.active) }) : t.common.loading}
         actions={<Link href={routes.create} className={buttonClass('primary')}><Plus aria-hidden className="size-4" />{t.students.new}</Link>}
       />
+
+      <dl aria-label={t.student.listSummary} className="mb-6 grid grid-cols-2 gap-3.5 lg:grid-cols-3">
+        <KpiCard className="col-span-2 lg:col-span-1" loading={!counts} icon={<Users />} label={t.student.kpiActive} value={num(counts?.active ?? 0)}
+          bar={counts && counts.all ? counts.active / counts.all : undefined} line={counts ? f(t.student.kpiOfAll, { count: num(counts.all) }) : undefined} />
+        <KpiCard loading={!counts} icon={<UserPlus />} label={t.student.kpiNew} value={num(counts?.newThisMonth ?? 0)} line={t.student.kpiNewLine} />
+        <KpiCard loading={!counts} icon={<CirclePause />} label={t.student.kpiInactive} value={num(counts?.inactive ?? 0)} line={t.student.kpiInactiveLine} />
+      </dl>
 
       {error ? (
         <Card padded={false}>

@@ -18,6 +18,8 @@ const GRADE_CYCLE: Grade[] = ['SECONDARY_3', 'SECONDARY_3', 'SECONDARY_2', 'PREP
 const MOTHERS = ['سعاد', 'هدى', 'منى', 'رشا', 'إيمان', 'نهى', 'دعاء', 'سماح'];
 const SPARE = ['تميم', 'جود', 'ياسين', 'لمى', 'حمزة', 'تالين', 'مالك', 'سيلا', 'أنس', 'ريم', 'بلال', 'هنا', 'سليم', 'ديما', 'معاذ', 'جنا', 'عز الدين', 'لوجين', 'نوح', 'كنزي'];
 
+const monthStart = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toISOString(); };
+
 export function createStudentStore(branches: StudentBranch[] = STUDENT_BRANCHES) {
   const guardians = new Map<string, G>();
   const rows: Row[] = [];
@@ -97,7 +99,7 @@ export function createStudentStore(branches: StudentBranch[] = STUDENT_BRANCHES)
       filtered.sort((a, b) => dir * (q.sort === 'code' ? a.code - b.code : q.sort === 'createdAt' ? a.createdAt.localeCompare(b.createdAt) : a.name.localeCompare(b.name, 'ar')));
       const items = filtered.slice((q.page - 1) * q.pageSize, q.page * q.pageSize).map(listItem);
       const active = base.filter((r) => r.active).length;
-      return later(ok({ items, total: filtered.length, page: q.page, pageSize: q.pageSize, counts: { all: base.length, active, inactive: base.length - active } }));
+      return later(ok({ items, total: filtered.length, page: q.page, pageSize: q.pageSize, counts: { all: base.length, active, inactive: base.length - active, newThisMonth: base.filter((r) => r.createdAt >= monthStart()).length } }));
     },
 
     get(id: string): StudentDetail | null {
