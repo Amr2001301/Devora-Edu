@@ -7,7 +7,7 @@ export type ApiResult<T> =
   | { ok: true; data: T }
   | { ok: false; status: number; code: ErrorCode; fields?: Record<string, string[]> };
 
-const SESSION_CODES = new Set(['UNAUTHENTICATED', 'SESSION_EXPIRED', 'ACCOUNT_DISABLED']);
+const SESSION_CODES = new Set(['UNAUTHENTICATED', 'SESSION_EXPIRED', 'SESSION_REPLACED', 'ACCOUNT_DISABLED']);
 
 async function raw<T>(url: string, method: string, body?: unknown): Promise<ApiResult<T>> {
   let res: Response;
@@ -46,7 +46,11 @@ export const bff = <T>(path: string, body?: unknown) => raw<T>(`/api/${path}`, '
 
 export const isSessionError = (r: ApiResult<unknown>) => !r.ok && r.status === 401 && SESSION_CODES.has(r.code);
 
-export async function signOut(next?: string): Promise<void> {
+/** Ends the session (clears the cookies) and goes to sign-in; `after` tells the login page why. */
+export async function signOut(next?: string, after?: ApiResult<unknown>): Promise<void> {
   await bff('auth/logout');
-  window.location.assign(next ? `/login?next=${encodeURIComponent(next)}` : '/login');
+  const q = new URLSearchParams();
+  if (next) q.set('next', next);
+  if (after && !after.ok && after.code === 'SESSION_REPLACED') q.set('reason', 'replaced');
+  window.location.assign(q.size ? `/login?${q}` : '/login');
 }

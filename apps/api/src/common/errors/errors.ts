@@ -31,6 +31,7 @@ export const Errors = {
   accountLocked: make('ACCOUNT_LOCKED', HttpStatus.TOO_MANY_REQUESTS),
   accountDisabled: make('ACCOUNT_DISABLED', HttpStatus.UNAUTHORIZED),
   sessionExpired: make('SESSION_EXPIRED', HttpStatus.UNAUTHORIZED),
+  sessionReplaced: make('SESSION_REPLACED', HttpStatus.UNAUTHORIZED),
   passwordChangeRequired: make('PASSWORD_CHANGE_REQUIRED', HttpStatus.FORBIDDEN),
   passwordTooWeak: make('PASSWORD_TOO_WEAK', HttpStatus.BAD_REQUEST),
   passwordReused: make('PASSWORD_REUSED', HttpStatus.BAD_REQUEST),

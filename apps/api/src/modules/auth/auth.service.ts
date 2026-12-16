@@ -9,6 +9,8 @@ import { hashPassword, isStrongPassword, verifyPassword } from '../../common/aut
 import { decryptSecret, encryptSecret, generateTotpSecret, totpUri, verifyTotp } from '../../common/auth/totp';
 import { normalizeIdentifier } from '../../common/auth/identifier';
 import { requiresTwoFactor } from '../../common/auth/two-factor-policy';
+import { deviceLimit } from '@devora/shared';
+import { DEVICE_LIMIT } from '../../common/auth/session-reasons';
 
 export interface ClientMeta {
   ip?: string;
@@ -85,6 +87,7 @@ export class AuthService {
         where: { refreshTokenHash: TokenService.hash(refreshToken) },
         include: { user: { select: { active: true } } },
       });
+      if (session?.revokedReason === DEVICE_LIMIT) throw Errors.sessionReplaced();
       if (!session || session.revokedAt || session.expiresAt <= new Date()) throw Errors.sessionExpired();
       if (!session.user.active) throw Errors.accountDisabled();
       const next = this.tokens.newRefreshToken();
@@ -206,15 +209,38 @@ export class AuthService {
   private async createSession(userId: string, twoFactorVerified: boolean, meta: ClientMeta): Promise<SessionTokens> {
     const { REFRESH_TTL_DAYS } = loadEnv();
     const refresh = this.tokens.newRefreshToken();
-    const session = await this.prisma.db.session.create({
-      data: {
-        userId,
-        refreshTokenHash: refresh.hash,
-        twoFactorVerifiedAt: twoFactorVerified ? new Date() : null,
-        ip: meta.ip?.slice(0, 64),
-        userAgent: meta.userAgent?.slice(0, 256),
-        expiresAt: new Date(Date.now() + REFRESH_TTL_DAYS * 86_400_000),
-      },
+    const session = await this.prisma.db.$transaction(async (tx) => {
+      const now = new Date();
+      // Row lock on the user: concurrent sign-ins of one account are serialized, so the device cap holds.
+      await tx.user.update({ where: { id: userId }, data: { lastLoginAt: now } });
+      // Auth context (no tenant): the user's own active memberships, filtered explicitly by userId.
+      const memberships = await tx.membership.findMany({
+        where: { userId, active: true, center: { active: true } },
+        select: { center: { select: { plan: true } } },
+      });
+      const limit = deviceLimit(memberships.map((m) => m.center.plan));
+      if (limit !== null) {
+        const open = await tx.session.findMany({
+          where: { userId, revokedAt: null, expiresAt: { gt: now } },
+          orderBy: [{ lastUsedAt: 'desc' }, { createdAt: 'desc' }],
+          select: { id: true },
+        });
+        // Keep the most recently used (limit - 1); the new sign-in takes the last slot.
+        const closing = open.slice(Math.max(0, limit - 1)).map((s) => s.id);
+        if (closing.length) {
+          await tx.session.updateMany({ where: { id: { in: closing } }, data: { revokedAt: now, revokedReason: DEVICE_LIMIT } });
+        }
+      }
+      return tx.session.create({
+        data: {
+          userId,
+          refreshTokenHash: refresh.hash,
+          twoFactorVerifiedAt: twoFactorVerified ? now : null,
+          ip: meta.ip?.slice(0, 64),
+          userAgent: meta.userAgent?.slice(0, 256),
+          expiresAt: new Date(now.getTime() + REFRESH_TTL_DAYS * 86_400_000),
+        },
+      });
     });
     return this.tokensFor(userId, session.id, refresh.token);
   }

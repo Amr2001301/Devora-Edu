@@ -14,7 +14,7 @@ interface BranchRow { id: string; name: string; address: string | null; phone: s
 /** Turns an API result into the view's result; a dead session sends the user to sign in. */
 function toAction(r: ApiResult<unknown>): ActionResult {
   if (r.ok) return { ok: true };
-  if (isSessionError(r)) void signOut(window.location.pathname);
+  if (isSessionError(r)) void signOut(window.location.pathname, r);
   return { ok: false, code: r.code, fields: r.fields };
 }
 
@@ -31,7 +31,7 @@ export function SettingsClient({ initialTab }: { initialTab: SettingsTab }) {
     const [b, r] = await Promise.all([api<BranchRow[]>('branches'), api<SettingsRoom[]>('rooms')]);
     if (!b.ok || !r.ok) {
       const failed = !b.ok ? b : r;
-      if (isSessionError(failed)) return signOut(window.location.pathname);
+      if (isSessionError(failed)) return signOut(window.location.pathname, failed);
       return setError(true);
     }
     setBranches(b.data.map((x) => ({

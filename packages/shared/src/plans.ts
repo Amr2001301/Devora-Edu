@@ -14,13 +14,18 @@ export interface PlanLimits {
    * of teachers cannot share a cheap solo account (one room or one teacher account each).
    */
   maxTeachers: number | null;
+  /**
+   * Devices (active sessions) one user may keep signed in at once. A new sign-in past the limit
+   * closes the least recently used session, so one login cannot be shared by several teachers.
+   */
+  maxDevices: number | null;
 }
 
 export const PLANS = {
-  trial: { maxBranches: 2, maxRoomsPerBranch: 10, maxTeachers: null },
-  solo: { maxBranches: 1, maxRoomsPerBranch: 1, maxTeachers: 1 },
-  center: { maxBranches: 3, maxRoomsPerBranch: 20, maxTeachers: null },
-  network: { maxBranches: null, maxRoomsPerBranch: null, maxTeachers: null },
+  trial: { maxBranches: 2, maxRoomsPerBranch: 10, maxTeachers: null, maxDevices: null },
+  solo: { maxBranches: 1, maxRoomsPerBranch: 1, maxTeachers: 1, maxDevices: 2 },
+  center: { maxBranches: 3, maxRoomsPerBranch: 20, maxTeachers: null, maxDevices: null },
+  network: { maxBranches: null, maxRoomsPerBranch: null, maxTeachers: null, maxDevices: null },
 } as const satisfies Record<string, PlanLimits>;
 
 export type PlanKey = keyof typeof PLANS;
@@ -33,4 +38,17 @@ export function planLimits(plan: string): PlanLimits {
 /** true when one more item would still be within `limit` given `current` active items. */
 export function withinLimit(current: number, limit: number | null): boolean {
   return limit === null || current < limit;
+}
+
+/**
+ * Device limit for a user who belongs to centers on these plans: the strictest one wins
+ * (a user in any solo center is held to the solo limit). `null` = unlimited.
+ */
+export function deviceLimit(plans: string[]): number | null {
+  let limit: number | null = null;
+  for (const p of plans) {
+    const l = planLimits(p).maxDevices;
+    if (l !== null && (limit === null || l < limit)) limit = l;
+  }
+  return limit;
 }

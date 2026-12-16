@@ -133,3 +133,11 @@ test('settings: at the plan limit, adding a branch is blocked with an explanatio
   await expect(page.getByRole('button', { name: 'فرع جديد' })).toBeDisabled();
   await expect(page.getByRole('status').filter({ hasText: 'وصلت لحد الباقة' })).toBeVisible();
 });
+
+test('login explains a sign-out caused by the device limit', async ({ page }) => {
+  await page.goto('/login?reason=replaced');
+  await expect(page.getByRole('status').filter({ hasText: 'اتسجّل الدخول على حسابك من جهاز تاني' })).toBeVisible();
+  await page.goto('/login');
+  await expect(page.getByRole('textbox', { name: 'كلمة المرور', exact: true })).toBeVisible();
+  await expect(page.getByText('اتسجّل الدخول على حسابك من جهاز تاني')).toHaveCount(0);
+});

@@ -11,6 +11,7 @@ export const errorsEn: Record<ErrorCode, string> = {
   ACCOUNT_LOCKED: 'Account temporarily locked after too many attempts. Try again in 15 minutes.',
   ACCOUNT_DISABLED: 'This account is disabled. Contact the center administration.',
   SESSION_EXPIRED: 'Your session has ended. Please sign in again.',
+  SESSION_REPLACED: 'Your account was signed in on another device, so this session was closed. Your plan allows two devices at a time.',
   PASSWORD_CHANGE_REQUIRED: 'You need to change your password before continuing.',
   PASSWORD_TOO_WEAK: 'Password is too weak. Use at least 10 characters with letters and numbers.',
   PASSWORD_REUSED: 'Choose a password different from the current one.',

@@ -71,6 +71,8 @@ model Session {
   ip               String?
   expiresAt        DateTime
   revokedAt        DateTime?
+  /// Why the session was closed when it was not a plain sign-out, e.g. DEVICE_LIMIT (the plan's device cap).
+  revokedReason    String?
   createdAt        DateTime  @default(now())
   lastUsedAt       DateTime  @default(now())
 

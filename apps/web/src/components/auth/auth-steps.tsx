@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import QRCode from 'qrcode';
 import {
-  CircleAlert, Copy, Eye, EyeOff, KeyRound, Languages, LockKeyhole, Moon, ShieldCheck, Sun, UsersRound,
+  CircleAlert, Copy, Info, Eye, EyeOff, KeyRound, Languages, LockKeyhole, Moon, ShieldCheck, Sun, UsersRound,
 } from 'lucide-react';
 import { usePrefs } from '@/components/providers';
 import { Logo, LogoMark } from '@/components/brand/logo';
@@ -47,6 +47,16 @@ function ErrorAlert({ message }: { message?: string | null }) {
   );
 }
 
+/** Neutral notice (not an error), e.g. why the user was signed out. */
+function Notice({ message }: { message?: string | null }) {
+  if (!message) return null;
+  return (
+    <div role="status" className="flex items-start gap-2 rounded-md bg-info-soft p-3 text-sm text-info">
+      <Info aria-hidden className="mt-0.5 size-4 shrink-0" />{message}
+    </div>
+  );
+}
+
 function StepHeader({ icon, title, body, step }: { icon?: ReactNode; title: string; body?: string; step?: string }) {
   return (
     <div className="mb-1 flex flex-col items-center text-center">
@@ -74,8 +84,8 @@ function PasswordInput(props: { name: string; label: string; autoComplete: strin
   );
 }
 
-export function PasswordStep({ onSubmit, error, loading, defaultIdentifier }: {
-  onSubmit: (identifier: string, password: string) => void; error?: string | null; loading?: boolean; defaultIdentifier?: string;
+export function PasswordStep({ onSubmit, error, notice, loading, defaultIdentifier }: {
+  onSubmit: (identifier: string, password: string) => void; error?: string | null; notice?: string | null; loading?: boolean; defaultIdentifier?: string;
 }) {
   const { t } = usePrefs();
   return (
@@ -89,6 +99,7 @@ export function PasswordStep({ onSubmit, error, loading, defaultIdentifier }: {
       }}
     >
       <StepHeader title={t.auth.title} body={t.auth.subtitle} />
+      {!error && <Notice message={notice} />}
       <ErrorAlert message={error} />
       <Input name="identifier" label={t.auth.identifier} autoComplete="username" inputMode="email" ltr required defaultValue={defaultIdentifier} autoFocus />
       <PasswordInput name="password" label={t.auth.password} autoComplete="current-password" />

@@ -4,7 +4,7 @@ import { LoginFlow } from './login-flow';
 
 export const metadata: Metadata = { title: 'تسجيل الدخول' };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const { next } = await searchParams;
-  return <LoginFlow next={safeNext(next, '/settings')} />;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; reason?: string }> }) {
+  const { next, reason } = await searchParams;
+  return <LoginFlow next={safeNext(next, '/settings')} replaced={reason === 'replaced'} />;
 }

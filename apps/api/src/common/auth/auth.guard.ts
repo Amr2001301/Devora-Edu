@@ -7,6 +7,7 @@ import { Errors } from '../errors/errors';
 import { ACCESS_KEY, ALLOW_INCOMPLETE_KEY, type AccessRule } from './decorators';
 import { CENTER_HEADER, type AuthContext } from './auth-context';
 import { TokenService } from './token.service';
+import { DEVICE_LIMIT } from './session-reasons';
 import { requiresTwoFactor } from './two-factor-policy';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -49,6 +50,7 @@ export class AuthGuard implements CanActivate {
         },
       }),
     );
+    if (session && session.userId === payload.sub && session.revokedReason === DEVICE_LIMIT) throw Errors.sessionReplaced();
     if (!session || session.userId !== payload.sub || session.revokedAt || session.expiresAt <= new Date()) {
       throw Errors.sessionExpired();
     }

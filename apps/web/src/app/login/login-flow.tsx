@@ -24,7 +24,7 @@ type Step =
   | { kind: 'setup'; secret: string; otpauthUrl: string; total: number };
 
 /** W16 (real): sign in → 2FA code, or first-time: change password → turn on 2FA → app. */
-export function LoginFlow({ next }: { next: string }) {
+export function LoginFlow({ next, replaced }: { next: string; replaced?: boolean }) {
   const { t, f, locale } = usePrefs();
   const [step, setStep] = useState<Step>({ kind: 'checking' });
   const [error, setError] = useState<string | null>(null);
@@ -71,6 +71,7 @@ export function LoginFlow({ next }: { next: string }) {
         <PasswordStep
           loading={busy}
           error={error}
+          notice={replaced ? translateError('SESSION_REPLACED', locale) : null}
           onSubmit={(identifier, password) =>
             run(bff<{ status: string; me?: Me }>('auth/login', { identifier, password }), (d) =>
               d.status === 'TWO_FACTOR_REQUIRED' ? setStep({ kind: 'otp' }) : route(d.me ?? null))}

@@ -149,4 +149,60 @@ describe('authentication', () => {
       await api(app).post('/auth/login').send({ identifier: '01001112233', password: res.body.temporaryPassword }).expect(200);
     });
   });
+
+  describe('device limit (solo plan = two devices per account)', () => {
+    let S: CenterFixture;
+    const login = (m: Actor) => api(app).post('/auth/login').send({ identifier: m.identifier, password: m.password }).expect(200).then((r) => r.body);
+    const me = (token: string) => api(app).get('/auth/me').set(bearer({ token }));
+    const openSessions = (userId: string) =>
+      withoutTenant(() => prismaOf(app).session.count({ where: { userId, revokedAt: null } }));
+
+    beforeAll(async () => {
+      S = await createCenter(app, admin, 'solo-devices');
+      await withoutTenant(() => prismaOf(app).center.update({ where: { id: S.centerId }, data: { plan: 'solo' } }));
+    });
+
+    it('a third sign-in closes the oldest session at once, with a clear reason', async () => {
+      const m = await addMember(app, S, ['STAFF']); // its own first session counts as device 1
+      const second = await login(m);
+      const third = await login(m);
+      const old = await me(m.token);
+      expect([old.status, old.body.code]).toEqual([401, 'SESSION_REPLACED']);
+      expect((await api(app).post('/auth/refresh').send({ refreshToken: m.refreshToken })).body.code).toBe('SESSION_REPLACED');
+      await me(second.accessToken).expect(200);
+      await me(third.accessToken).expect(200);
+      expect(await openSessions(m.userId)).toBe(2);
+    });
+
+    it('closes the least recently used session, not simply the oldest', async () => {
+      const m = await addMember(app, S, ['STAFF']);
+      const second = await login(m);
+      // The first device keeps working (refresh) → the idle second device is the one that goes.
+      const refreshed = await api(app).post('/auth/refresh').send({ refreshToken: m.refreshToken }).expect(200);
+      await login(m);
+      await me(refreshed.body.accessToken).expect(200);
+      expect((await me(second.accessToken)).body.code).toBe('SESSION_REPLACED');
+    });
+
+    it('concurrent sign-ins never leave more than two devices open', async () => {
+      const m = await addMember(app, S, ['STAFF']);
+      await Promise.all([1, 2, 3, 4, 5].map(() => login(m)));
+      expect(await openSessions(m.userId)).toBe(2);
+    });
+
+    it('the limit follows the strictest center; other plans are unlimited', async () => {
+      const free = await addMember(app, A, ['STAFF']); // A is not on the solo plan
+      await login(free);
+      await login(free);
+      await me(free.token).expect(200);
+      expect(await openSessions(free.userId)).toBe(3);
+    });
+
+    it('a normal sign-out still reads as an ended session, not a replaced one', async () => {
+      const m = await addMember(app, S, ['STAFF']);
+      await api(app).post('/auth/logout').set(bearer(m)).expect(204);
+      expect((await me(m.token)).body.code).toBe('SESSION_EXPIRED');
+    });
+  });
 });
+

@@ -36,13 +36,13 @@ export function AppSession({ children }: { children: ReactNode }) {
 
   const load = useCallback(async () => {
     const me = await api<Me>('auth/me');
-    if (isSessionError(me)) return signOut(path);
+    if (isSessionError(me)) return signOut(path, me);
     if (!me.ok) return setState({ kind: 'error' });
     if (me.data.mustChangePassword || (me.data.twoFactorRequired && !me.data.twoFactorEnabled)) {
       return window.location.assign(`/login?next=${encodeURIComponent(path)}`);
     }
     const center = await api<CurrentCenter>('center');
-    if (isSessionError(center)) return signOut(path);
+    if (isSessionError(center)) return signOut(path, center);
     if (!center.ok) return setState(center.code === 'CENTER_REQUIRED' || center.code === 'CENTER_ACCESS_DENIED' ? { kind: 'noCenter' } : { kind: 'error' });
     setState({ kind: 'ready', me: me.data, center: center.data });
   }, [path]);

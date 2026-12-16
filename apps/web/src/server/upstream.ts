@@ -71,11 +71,13 @@ export function callPublic(req: NextRequest, method: string, path: string, json?
   return send(req, method, path, json === undefined ? undefined : JSON.stringify(json));
 }
 
-async function refresh(req: NextRequest): Promise<Tokens | null> {
+/** Rotates the tokens; on failure keeps the API's code (e.g. SESSION_REPLACED) so the page can explain it. */
+async function refresh(req: NextRequest): Promise<{ tokens: Tokens } | { code: string } | null> {
   const rt = req.cookies.get(COOKIE.refresh)?.value;
   if (!rt) return null;
   const r = await send(req, 'POST', 'auth/refresh', JSON.stringify({ refreshToken: rt }));
-  return r.status === 200 ? (r.body as Tokens) : null;
+  if (r.status === 200) return { tokens: r.body as Tokens };
+  return { code: (r.body as { code?: string })?.code ?? 'SESSION_EXPIRED' };
 }
 
 /**
@@ -85,18 +87,20 @@ async function refresh(req: NextRequest): Promise<Tokens | null> {
 export async function callAuthed(req: NextRequest, method: string, path: string, body?: string): Promise<UpstreamResult> {
   let access = req.cookies.get(COOKIE.access)?.value;
   let refreshed: Tokens | undefined;
+  let failedCode: string | undefined;
   if (secondsLeft(access) < 30) {
     const t = await refresh(req);
-    if (t) { refreshed = t; access = t.accessToken; }
+    if (t && 'tokens' in t) { refreshed = t.tokens; access = t.tokens.accessToken; } else if (t) failedCode = t.code;
   }
-  if (!access) return { status: 401, body: { code: 'UNAUTHENTICATED' }, signedOut: true };
+  if (!access) return { status: 401, body: { code: failedCode === 'SESSION_REPLACED' ? failedCode : 'UNAUTHENTICATED' }, signedOut: true };
   let r = await send(req, method, path, body, access);
   if (r.status === 401 && !refreshed && (r.body as { code?: string })?.code === 'UNAUTHENTICATED') {
     const t = await refresh(req);
-    if (t) { refreshed = t; r = await send(req, method, path, body, t.accessToken); }
+    if (t && 'tokens' in t) { refreshed = t.tokens; r = await send(req, method, path, body, t.tokens.accessToken); }
+    else if (t?.code === 'SESSION_REPLACED') r = { status: 401, body: { code: t.code } };
   }
   const code = (r.body as { code?: string })?.code;
-  const signedOut = r.status === 401 && (code === 'SESSION_EXPIRED' || code === 'ACCOUNT_DISABLED' || code === 'UNAUTHENTICATED');
+  const signedOut = r.status === 401 && (code === 'SESSION_EXPIRED' || code === 'SESSION_REPLACED' || code === 'ACCOUNT_DISABLED' || code === 'UNAUTHENTICATED');
   return { ...r, refreshed, signedOut };
 }
 
