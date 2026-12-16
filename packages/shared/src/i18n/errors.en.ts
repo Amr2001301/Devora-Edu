@@ -38,4 +38,9 @@ export const errorsEn: Record<ErrorCode, string> = {
   GUARDIAN_LIMIT: 'A student can have at most 3 guardians.',
   GUARDIAN_PHONE_TAKEN: 'This number belongs to another guardian in the center.',
   CONSENT_REQUIRED: "Confirm that the guardian agreed to registering the student's data.",
+  SCHEDULE_CONFLICT: 'This time clashes with another group in the same room or with the same teacher.',
+  GROUP_FULL: 'The group is full. Raise its size or pick another group.',
+  GROUP_INACTIVE: 'This group is paused.',
+  STUDENT_INACTIVE: 'This student has dropped out. Reactivate them first.',
+  ALREADY_ENROLLED: 'This student is already in the group.',
 };

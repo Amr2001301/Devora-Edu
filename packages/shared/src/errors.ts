@@ -47,6 +47,11 @@ export const ERROR_CODES = [
   'GUARDIAN_LIMIT',
   'GUARDIAN_PHONE_TAKEN',
   'CONSENT_REQUIRED',
+  'SCHEDULE_CONFLICT',
+  'GROUP_FULL',
+  'GROUP_INACTIVE',
+  'STUDENT_INACTIVE',
+  'ALREADY_ENROLLED',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

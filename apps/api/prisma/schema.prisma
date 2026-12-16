@@ -105,6 +105,9 @@ model Center {
   students           Student[]
   guardians          Guardian[]
   studentGuardians   StudentGuardian[]
+  groups             Group[]
+  groupSlots         GroupSlot[]
+  enrollments        Enrollment[]
 }
 
 // ─── Tenant models (centerId required, listed in TENANT_MODELS) ──
@@ -125,6 +128,7 @@ model Branch {
   memberships MembershipBranch[]
   rooms       Room[]
   students    Student[]
+  groups      Group[]
 
   @@unique([centerId, id])
   @@unique([centerId, name])
@@ -145,6 +149,8 @@ model Room {
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  slots GroupSlot[]
 
   @@unique([centerId, id])
   @@unique([branchId, name])
@@ -167,6 +173,8 @@ model Membership {
   updatedAt   DateTime     @updatedAt
 
   branches MembershipBranch[]
+  /// Groups taught by this member (TEACHER role).
+  groups   Group[]
 
   @@unique([centerId, userId])
   @@unique([centerId, id])
@@ -214,7 +222,8 @@ model Student {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  guardians StudentGuardian[]
+  guardians   StudentGuardian[]
+  enrollments Enrollment[]
 
   @@unique([centerId, id])
   @@unique([centerId, code])
@@ -261,6 +270,76 @@ model StudentGuardian {
 }
 
 /// Append-only audit trail. Updates/deletes are blocked by the Prisma extension.
+/// A class: one teacher, one subject, one grade, in one branch, meeting on weekly slots.
+model Group {
+  id          String     @id @default(uuid()) @db.Uuid
+  centerId    String     @db.Uuid
+  center      Center     @relation(fields: [centerId], references: [id])
+  branchId    String     @db.Uuid
+  branch      Branch     @relation(fields: [centerId, branchId], references: [centerId, id])
+  /// Membership (with the TEACHER role) of the teacher.
+  teacherId   String     @db.Uuid
+  teacher     Membership @relation(fields: [centerId, teacherId], references: [centerId, id])
+  name        String
+  subject     String
+  /// Key from GRADES in @devora/shared.
+  grade       String
+  /// Seats: enrolling past this is refused (GROUP_FULL).
+  capacity    Int
+  active      Boolean    @default(true)
+  createdById String     @db.Uuid
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  slots       GroupSlot[]
+  enrollments Enrollment[]
+
+  @@unique([centerId, id])
+  @@unique([branchId, name])
+  @@index([centerId, branchId])
+  @@index([centerId, teacherId])
+}
+
+/**
+ * Weekly meeting time of a group. Minutes from midnight in the center's time zone; weekday per
+ * JS getDay (0 = Sunday). Rewritten as a set when the schedule changes (held sessions keep their own times).
+ */
+model GroupSlot {
+  id       String @id @default(uuid()) @db.Uuid
+  centerId String @db.Uuid
+  center   Center @relation(fields: [centerId], references: [id])
+  groupId  String @db.Uuid
+  group    Group  @relation(fields: [centerId, groupId], references: [centerId, id], onDelete: Cascade)
+  roomId   String @db.Uuid
+  room     Room   @relation(fields: [centerId, roomId], references: [centerId, id])
+  weekday  Int
+  startMin Int
+  endMin   Int
+
+  @@index([centerId, weekday])
+  @@index([groupId])
+}
+
+/**
+ * A student in a group. Leaving keeps the row (active=false, leftAt) for attendance and billing history.
+ */
+model Enrollment {
+  id          String    @id @default(uuid()) @db.Uuid
+  centerId    String    @db.Uuid
+  center      Center    @relation(fields: [centerId], references: [id])
+  groupId     String    @db.Uuid
+  group       Group     @relation(fields: [centerId, groupId], references: [centerId, id])
+  studentId   String    @db.Uuid
+  student     Student   @relation(fields: [centerId, studentId], references: [centerId, id])
+  active      Boolean   @default(true)
+  joinedAt    DateTime  @default(now())
+  leftAt      DateTime?
+  createdById String    @db.Uuid
+
+  @@unique([groupId, studentId])
+  @@index([centerId, studentId])
+}
+
 model AuditLog {
   id          String   @id @default(uuid()) @db.Uuid
   centerId    String   @db.Uuid

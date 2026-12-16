@@ -379,6 +379,21 @@ export class StudentsService {
           select: { guardianId: true, student: { select: { id: true, name: true, code: true, active: true } } },
         })
       : [];
+    // Groups the student attends now (any branch: decision 16), with their weekly times.
+    const enrollments = await this.prisma.db.enrollment.findMany({
+      where: { studentId: s.id, active: true },
+      orderBy: { joinedAt: 'asc' },
+      select: {
+        joinedAt: true,
+        group: {
+          select: {
+            id: true, name: true, subject: true, active: true, branch: { select: { name: true } },
+            teacher: { select: { user: { select: { name: true } } } },
+            slots: { select: { weekday: true, startMin: true, endMin: true }, orderBy: [{ weekday: 'asc' }, { startMin: 'asc' }] },
+          },
+        },
+      },
+    });
     const people = await this.prisma.db.user.findMany({ where: { id: { in: [consentById, createdById] } }, select: { id: true, name: true } });
     const nameOf = (userId: string) => people.find((p) => p.id === userId)?.name ?? null;
     const siblings = new Map<string, { id: string; name: string; code: number; active: boolean }>();
@@ -390,6 +405,7 @@ export class StudentsService {
       createdBy: nameOf(createdById),
       guardians: guardians.map(flatLink),
       siblings: [...siblings.values()],
+      groups: enrollments.map(({ joinedAt, group: { branch, teacher, ...g } }) => ({ ...g, branchName: branch.name, teacherName: teacher.user.name, joinedAt })),
     };
   }
 

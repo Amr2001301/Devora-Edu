@@ -39,4 +39,9 @@ export const errorsAr: Record<ErrorCode, string> = {
   GUARDIAN_LIMIT: 'الطالب ممكن يكون له 3 أولياء أمور بالكتير.',
   GUARDIAN_PHONE_TAKEN: 'الرقم ده مسجّل لولي أمر تاني في السنتر.',
   CONSENT_REQUIRED: 'لازم تأكد إن ولي الأمر وافق على تسجيل بيانات الطالب.',
+  SCHEDULE_CONFLICT: 'الميعاد ده متعارض مع مجموعة تانية في نفس القاعة أو مع نفس المدرس.',
+  GROUP_FULL: 'المجموعة مليانة. زوّد العدد أو اختار مجموعة تانية.',
+  GROUP_INACTIVE: 'المجموعة دي متوقفة.',
+  STUDENT_INACTIVE: 'الطالب ده منقطع. رجّعه منتظم الأول.',
+  ALREADY_ENROLLED: 'الطالب ده موجود في المجموعة بالفعل.',
 };
