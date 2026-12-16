@@ -11,12 +11,17 @@ describe('BFF rules', () => {
       [['rooms', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'deactivate']],
       [['auth', '2fa', 'setup']], [['auth', 'change-password']],
       [['members', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']], [['members', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'reset-password']],
+      [['students']], [['students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']], [['students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'deactivate']], [['students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'activate']],
+      [['students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'guardians']], [['students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'guardians', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']],
+      [['guardians', 'lookup']], [['guardians', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']],
     ])('allows %j', (seg) => expect(isProxyAllowed(seg)).toBe(true));
 
     it.each([
       [['auth', 'login']], [['auth', 'refresh']], [['auth', '2fa', 'verify']], [['platform', 'centers']],
       [['branches', '..', 'platform']], [['rooms', 'x;y']], [['branches', 'not-a-uuid']], [[]], [['center', '']],
       [['health']], [['rooms%2F..']], [['members', 'reset-password']], [['members', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'promote']],
+      [['students', 'export']], [['students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'delete']], [['students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'guardians', 'x']],
+      [['guardians']], [['guardians', 'lookup', 'all']], [['guardians', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'students']],
     ])('refuses %j', (seg) => expect(isProxyAllowed(seg)).toBe(false));
   });
 
