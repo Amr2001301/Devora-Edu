@@ -45,4 +45,40 @@ export interface SettingsActions {
   setRoomActive: (id: string, active: boolean) => Promise<ActionResult>;
 }
 
-export type SettingsTab = 'general' | 'branches' | 'plan';
+export type SettingsTab = 'general' | 'branches' | 'team' | 'plan';
+
+/** Staff-side roles managed from the Team tab. */
+export type TeamRole = 'OWNER' | 'TEACHER' | 'STAFF' | 'ACCOUNTANT';
+export const TEAM_ROLES: TeamRole[] = ['OWNER', 'TEACHER', 'STAFF', 'ACCOUNTANT'];
+
+export interface SettingsMember {
+  id: string;
+  userId: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  roles: TeamRole[];
+  active: boolean;
+  allBranches: boolean;
+  branchIds: string[];
+}
+
+export interface AccessInput { roles: TeamRole[]; allBranches: boolean; branchIds: string[] }
+export interface MemberInput extends AccessInput { name: string; email?: string; phone?: string }
+
+/** A one-time password the owner must hand over (null when an existing account was added). */
+export type PasswordResult = { ok: true; temporaryPassword: string | null } | { ok: false; code: ErrorCode; fields?: Record<string, string[]> };
+
+export interface TeamActions {
+  invite: (d: MemberInput) => Promise<PasswordResult>;
+  update: (id: string, d: AccessInput) => Promise<ActionResult>;
+  setActive: (id: string, active: boolean) => Promise<ActionResult>;
+  resetPassword: (id: string) => Promise<PasswordResult>;
+}
+
+/** Everything the Team tab needs. The tab is shown only when this is passed. */
+export interface TeamData {
+  members: SettingsMember[];
+  selfUserId: string;
+  actions: TeamActions;
+}

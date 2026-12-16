@@ -18,14 +18,15 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
    * while padding/icons still follow the page direction (so an icon never overlaps the text).
    */
   ltr?: boolean;
+  hideLabel?: boolean;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { label, hint, error, optionalLabel, iconStart, end, forceState, ltr, className, required, ...rest },
+  { label, hint, error, optionalLabel, iconStart, end, forceState, ltr, hideLabel, className, required, ...rest },
   ref,
 ) {
   return (
-    <Field label={label} hint={hint} error={error} required={required} optionalLabel={optionalLabel} className={className}>
+    <Field label={label} hint={hint} error={error} required={required} optionalLabel={optionalLabel} hideLabel={hideLabel} className={className}>
       {({ inputId, describedBy, invalid }) => (
         <div className="relative">
           {iconStart && (

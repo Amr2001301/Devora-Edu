@@ -11,7 +11,10 @@ const OUT = join(__dirname, '..', '..', '..', 'docs', 'wireframes', 'screenshots
 test.skip(!process.env.SCREENSHOTS, 'set SCREENSHOTS=1');
 test.describe.configure({ mode: 'parallel' });
 
-for (const screen of SCREENS) {
+// Sub-screens reviewed in all 8 combos too: [file prefix, path].
+const VARIANTS: [string, string][] = [...SCREENS.map((s): [string, string] => [s, s]), ['settings-team', 'settings?tab=team']];
+
+for (const [screen, path] of VARIANTS) {
   for (const locale of LOCALES) {
     for (const theme of THEMES) {
       for (const [device, viewport] of Object.entries(DEVICES)) {
@@ -19,7 +22,7 @@ for (const screen of SCREENS) {
           mkdirSync(OUT, { recursive: true });
           await setPrefs(context, baseURL!, locale, theme);
           await page.setViewportSize(viewport);
-          await page.goto(`/dev/screens/${screen}`);
+          await page.goto(`/dev/screens/${path}`);
           await page.waitForLoadState('networkidle');
           await page.screenshot({ path: join(OUT, `${screen}-${locale}-${theme}-${device}.png`), fullPage: device === 'desktop' });
         });
@@ -41,6 +44,8 @@ const EXTRA: [string, string][] = [
   ['settings-limit', '/dev/screens/settings?state=limit'],
   ['settings-single-empty', '/dev/screens/settings?state=empty'],
   ['settings-loading', '/dev/screens/settings?state=loading'],
+  ['settings-team-solo', '/dev/screens/settings?tab=team&state=solo'],
+  ['settings-plan-solo', '/dev/screens/settings?tab=plan&state=solo'],
 ];
 for (const [name, url] of EXTRA) {
   test(`state ${name}`, async ({ page, context, baseURL }) => {
@@ -61,4 +66,31 @@ test('parent app at 1.6× text', async ({ page, context, baseURL }) => {
   // Stand-in for the OS text-scale test (the Flutter app is tested at 1.6× natively).
   await page.addStyleTag({ content: 'html { zoom: 1.6; }' });
   await page.screenshot({ path: join(OUT, 'state-parent-text-1.6x.png'), fullPage: true });
+});
+
+test('team: add-member dialog with validation', async ({ page, context, baseURL }) => {
+  mkdirSync(OUT, { recursive: true });
+  await setPrefs(context, baseURL!, 'ar', 'light');
+  await page.setViewportSize(DEVICES.desktop);
+  await page.goto('/dev/screens/settings?tab=team');
+  await page.getByRole('button', { name: 'عضو جديد' }).click();
+  const dialog = page.getByRole('dialog', { name: 'إضافة عضو للفريق' });
+  await dialog.getByLabel('الاسم بالكامل').fill('رنا مصطفى');
+  await dialog.getByLabel('البريد أو رقم الموبايل').fill('0100');
+  await dialog.getByText('مدرس', { exact: true }).click();
+  await dialog.getByText('فروع محددة').click();
+  await page.getByRole('button', { name: 'عضو جديد' }).last().click();
+  await page.waitForTimeout(300); // let colour transitions settle
+  await page.screenshot({ path: join(OUT, 'state-settings-team-invite.png') });
+});
+
+test('team: one-time password dialog', async ({ page, context, baseURL }) => {
+  mkdirSync(OUT, { recursive: true });
+  await setPrefs(context, baseURL!, 'ar', 'light');
+  await page.setViewportSize(DEVICES.mobile);
+  await page.goto('/dev/screens/settings?tab=team');
+  await page.getByRole('button', { name: 'كلمة مرور جديدة — هبة عادل' }).click();
+  await page.getByRole('button', { name: 'إنشاء كلمة مرور' }).click();
+  await page.getByRole('dialog', { name: 'كلمة المرور المؤقتة لـهبة عادل' }).waitFor();
+  await page.screenshot({ path: join(OUT, 'state-settings-team-password-mobile.png') });
 });

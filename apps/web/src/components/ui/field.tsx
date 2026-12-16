@@ -8,19 +8,21 @@ export interface FieldProps {
   error?: string;
   required?: boolean;
   optionalLabel?: string;
+  /** Keep the label for screen readers only (e.g. a search box with a placeholder and icon). */
+  hideLabel?: boolean;
   className?: string;
   children: (ids: { inputId: string; describedBy?: string; invalid: boolean }) => ReactNode;
 }
 
 /** Label + control + hint/error, wired with aria-describedby / aria-invalid. */
-export function Field({ label, hint, error, required, optionalLabel, className, children }: FieldProps) {
+export function Field({ label, hint, error, required, optionalLabel, hideLabel, className, children }: FieldProps) {
   const inputId = useId();
   const hintId = `${inputId}-hint`;
   const errorId = `${inputId}-error`;
   const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined;
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={inputId} className="flex items-baseline gap-2 text-sm font-medium text-ink">
+      <label htmlFor={inputId} className={cn(hideLabel ? 'sr-only' : 'flex items-baseline gap-2 text-sm font-medium text-ink')}>
         {label}
         {required ? <span aria-hidden className="text-danger">*</span> : optionalLabel ? <span className="text-xs font-regular text-ink2">({optionalLabel})</span> : null}
       </label>

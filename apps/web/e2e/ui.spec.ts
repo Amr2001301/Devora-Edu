@@ -9,6 +9,8 @@ const PAGES = [
   '/dev/screens/settings?tab=plan',
   '/dev/screens/settings?state=limit',
   '/dev/screens/settings?state=empty',
+  '/dev/screens/settings?tab=team',
+  '/dev/screens/settings?tab=team&state=solo',
 ];
 
 test.describe('accessibility (axe, WCAG 2.1 AA)', () => {
@@ -140,4 +142,60 @@ test('login explains a sign-out caused by the device limit', async ({ page }) =>
   await page.goto('/login');
   await expect(page.getByRole('textbox', { name: 'كلمة المرور', exact: true })).toBeVisible();
   await expect(page.getByText('اتسجّل الدخول على حسابك من جهاز تاني')).toHaveCount(0);
+});
+
+test('team: add a member with validation, then hand over the one-time password', async ({ page }) => {
+  await page.goto('/dev/screens/settings?tab=team');
+  const table = page.getByRole('table', { name: 'أعضاء الفريق' });
+  await expect(table.getByRole('row')).toHaveCount(9); // header + 8
+  await page.getByRole('button', { name: 'عضو جديد' }).click();
+  const dialog = page.getByRole('dialog', { name: 'إضافة عضو للفريق' });
+  await dialog.getByRole('button', { name: 'عضو جديد' }).click();
+  await expect(dialog.getByText('اكتب الاسم.')).toBeVisible();
+  await expect(dialog.getByText('اختار صلاحية واحدة على الأقل.')).toBeVisible();
+  await dialog.getByLabel('الاسم بالكامل').fill('رنا مصطفى');
+  await dialog.getByLabel('البريد أو رقم الموبايل').fill('0100');
+  await dialog.getByText('مدرس', { exact: true }).click();
+  await dialog.getByText('فروع محددة').click();
+  await dialog.getByRole('button', { name: 'عضو جديد' }).click();
+  await expect(dialog.getByText('اكتب بريد صحيح أو رقم موبايل مصري.')).toBeVisible();
+  await expect(dialog.getByText('اختار فرع واحد على الأقل.')).toBeVisible();
+  await dialog.getByLabel('البريد أو رقم الموبايل').fill('٠١٠٢٢٣٣٤٤٥٥'); // Arabic-Indic digits are fine
+  await dialog.getByRole('checkbox', { name: 'فرع المعادي' }).check();
+  await dialog.getByRole('button', { name: 'عضو جديد' }).click();
+  const pw = page.getByRole('dialog', { name: 'كلمة المرور المؤقتة لـرنا مصطفى' });
+  await expect(pw.getByText('01022334455')).toBeVisible();
+  await expect(pw.locator('code')).toHaveText(/^Dv-/);
+  await pw.getByRole('button', { name: 'تمام' }).click();
+  const row = table.getByRole('row', { name: /رنا مصطفى/ });
+  await expect(row.getByText('مدرس')).toBeVisible();
+});
+
+test('team: search, role filter, pause with confirmation; no actions on yourself', async ({ page }) => {
+  await page.goto('/dev/screens/settings?tab=team');
+  const table = page.getByRole('table', { name: 'أعضاء الفريق' });
+  await page.getByRole('searchbox', { name: 'دوّر بالاسم أو الموبايل أو البريد' }).fill('0111');
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await page.getByRole('searchbox').fill('');
+  await page.getByRole('group', { name: 'فلترة بالصلاحية' }).getByRole('button', { name: /محاسب/ }).click();
+  await expect(table.getByRole('row')).toHaveCount(3); // كريم + ياسمين
+  await page.getByRole('group', { name: 'فلترة بالصلاحية' }).getByRole('button', { name: /الكل/ }).click();
+
+  const self = table.getByRole('row', { name: /أحمد سمير/ });
+  await expect(self.getByText('أنت')).toBeVisible();
+  await expect(self.getByRole('button')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'إيقاف — هبة عادل' }).click();
+  await page.getByRole('dialog', { name: 'إيقاف هبة عادل؟' }).getByRole('button', { name: 'إيقاف', exact: true }).click();
+  await expect(page.getByText('اتوقف هبة عادل')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'تفعيل — هبة عادل' })).toBeVisible();
+});
+
+test('team: on the solo plan a second teacher cannot be added', async ({ page }) => {
+  await page.goto('/dev/screens/settings?tab=team&state=solo');
+  await expect(page.getByRole('term').filter({ hasText: 'المدرسين' })).toBeVisible();
+  await page.getByRole('button', { name: 'عضو جديد' }).click();
+  const dialog = page.getByRole('dialog', { name: 'إضافة عضو للفريق' });
+  await expect(dialog.getByRole('checkbox', { name: 'مدرس', exact: true })).toBeDisabled();
+  await expect(dialog.getByText('باقتك بتسمح بمدرس واحد بس.', { exact: false })).toBeVisible();
 });

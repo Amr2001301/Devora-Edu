@@ -11,8 +11,9 @@ import {
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import type {
-  ActionResult, BranchInput, CenterInput, RoomInput, SettingsActions, SettingsBranch, SettingsCenter, SettingsRoom, SettingsTab,
+  ActionResult, BranchInput, CenterInput, RoomInput, SettingsActions, SettingsBranch, SettingsCenter, SettingsRoom, SettingsTab, TeamData,
 } from './types';
+import { TeamPanel } from './team-panel';
 
 const PLAN_LABEL: Record<string, 'planTrial' | 'planSolo' | 'planCenter' | 'planNetwork'> = {
   trial: 'planTrial', solo: 'planSolo', center: 'planCenter', network: 'planNetwork',
@@ -26,6 +27,8 @@ export interface SettingsViewProps {
   error?: boolean;
   onRetry?: () => void;
   initialTab?: SettingsTab;
+  /** Team tab data; the tab is hidden when absent. */
+  team?: TeamData;
 }
 
 /**
@@ -33,9 +36,9 @@ export interface SettingsViewProps {
  * (explanation on the start side, controls on the end side); branches are master–detail.
  * Pure view: data in, actions out. Used by the wireframe (mock) and the real page (API).
  */
-export function SettingsView({ center, branches, actions, loading, error, onRetry, initialTab = 'general' }: SettingsViewProps) {
+export function SettingsView({ center, branches, actions, loading, error, onRetry, initialTab = 'general', team }: SettingsViewProps) {
   const { t } = usePrefs();
-  const [tab, setTab] = useState<SettingsTab>(initialTab);
+  const [tab, setTab] = useState<SettingsTab>(initialTab === 'team' && !team ? 'general' : initialTab);
   const limits = planLimits(center?.plan ?? 'solo');
 
   let panel: ReactNode;
@@ -47,8 +50,10 @@ export function SettingsView({ center, branches, actions, loading, error, onRetr
     panel = <GeneralPanel center={center} save={actions.saveCenter} />;
   } else if (tab === 'branches') {
     panel = <BranchesPanel branches={branches} limits={limits} actions={actions} />;
+  } else if (tab === 'team' && team) {
+    panel = <TeamPanel team={team} branches={branches} limits={limits} />;
   } else {
-    panel = <PlanPanel plan={center.plan} limits={limits} branches={branches} />;
+    panel = <PlanPanel plan={center.plan} limits={limits} branches={branches} teachers={team?.members.filter((m) => m.active && m.roles.includes('TEACHER')).length} />;
   }
 
   return (
@@ -59,6 +64,7 @@ export function SettingsView({ center, branches, actions, loading, error, onRetr
       items={[
         { id: 'general', label: t.settings.tabGeneral },
         { id: 'branches', label: t.settings.tabBranches, count: loading ? undefined : branches.length },
+        ...(team ? [{ id: 'team', label: t.team.tab, count: loading ? undefined : team.members.filter((m) => m.active).length }] : []),
         { id: 'plan', label: t.settings.tabPlan },
       ]}
       panel={panel}
@@ -586,11 +592,12 @@ function RoomDialog({ open, branchName, room, onClose, onSubmit }: {
 
 /* ─── Plan ─────────────────────────────────────────────────────── */
 
-function PlanPanel({ plan, limits, branches }: { plan: string; limits: PlanLimits; branches: SettingsBranch[] }) {
+function PlanPanel({ plan, limits, branches, teachers }: { plan: string; limits: PlanLimits; branches: SettingsBranch[]; teachers?: number }) {
   const { t, f, num } = usePrefs();
   const active = branches.filter((b) => b.active);
   const rows = [
     { label: t.settings.branchesMeter, used: active.length, limit: limits.maxBranches },
+    ...(teachers !== undefined ? [{ label: t.team.statTeachers, used: teachers, limit: limits.maxTeachers }] : []),
     ...active.map((b) => ({ label: f(t.settings.roomsMeter, { branch: b.name }), used: b.rooms.filter((r) => r.active).length, limit: limits.maxRoomsPerBranch })),
   ];
   const label = PLAN_LABEL[plan];

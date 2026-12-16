@@ -6,10 +6,10 @@ import { usePrefs } from '@/components/providers';
 import { ScreenFrame } from '@/components/dev/screen-frame';
 import { PageHeader } from '@/components/shell/app-shell';
 import { SettingsView } from '@/components/settings/settings-view';
-import type { ActionResult, SettingsActions, SettingsBranch, SettingsCenter, SettingsTab } from '@/components/settings/types';
-import { BRANCHES, CENTER } from '@/mock/data';
+import type { ActionResult, PasswordResult, SettingsActions, SettingsBranch, SettingsCenter, SettingsMember, SettingsTab, TeamData } from '@/components/settings/types';
+import { BRANCHES, CENTER, TEAM, TEAM_SELF_ID } from '@/mock/data';
 
-type View = 'normal' | 'loading' | 'error' | 'limit' | 'single' | 'empty';
+type View = 'normal' | 'loading' | 'error' | 'limit' | 'single' | 'empty' | 'solo';
 
 function seed(view: View): SettingsBranch[] {
   const all: SettingsBranch[] = BRANCHES.map((b) => ({ ...b, rooms: b.rooms.map((r) => ({ ...r, branchId: b.id })) }));
@@ -26,11 +26,13 @@ const limit: ActionResult = { ok: false, code: 'PLAN_LIMIT_REACHED' };
 /** W15 wireframe: the real SettingsView with in-memory data that follows the slice 3 API rules. */
 export function SettingsScreen({ state, tab }: { state?: string; tab?: string }) {
   const { t } = usePrefs();
-  const view = (['loading', 'error', 'limit', 'single', 'empty'].includes(state ?? '') ? state : 'normal') as View;
+  const view = (['loading', 'error', 'limit', 'single', 'empty', 'solo'].includes(state ?? '') ? state : 'normal') as View;
   const [center, setCenter] = useState<SettingsCenter>({
-    id: 'c1', name: CENTER.name, defaultLocale: 'ar', numeralSystem: 'LATIN', timezone: 'Africa/Cairo', plan: view === 'limit' ? 'trial' : 'center',
+    id: 'c1', name: CENTER.name, defaultLocale: 'ar', numeralSystem: 'LATIN', timezone: 'Africa/Cairo', plan: view === 'limit' ? 'trial' : view === 'solo' ? 'solo' : 'center',
   });
   const [branches, setBranches] = useState<SettingsBranch[]>(() => seed(view));
+  const [members, setMembers] = useState<SettingsMember[]>(() =>
+    view === 'solo' ? TEAM.filter((m) => m.id === 'm1' || m.id === 'm2' || m.id === 'm5').map((m) => ({ ...m, allBranches: true, branchIds: [] })) : TEAM);
   const limits = planLimits(center.plan);
 
   const actions = useMemo<SettingsActions>(() => {
@@ -79,7 +81,41 @@ export function SettingsScreen({ state, tab }: { state?: string; tab?: string })
     };
   }, [branches, limits]);
 
-  const initialTab: SettingsTab = tab === 'plan' ? 'plan' : tab === 'branches' ? 'branches' : tab === 'general' || tab === 'center' ? 'general' : 'branches';
+  const team = useMemo<TeamData>(() => {
+    const later = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 250));
+    const temp = () => `Dv-${Math.random().toString(36).slice(2, 6)}-${Math.random().toString(36).slice(2, 6)}`;
+    const teacherCount = () => members.filter((m) => m.active && m.roles.includes('TEACHER')).length;
+    const teacherFull = () => !withinLimit(teacherCount(), limits.maxTeachers);
+    return {
+      members,
+      selfUserId: TEAM_SELF_ID,
+      actions: {
+        invite: async (d) => {
+          if (members.some((m) => (d.email && m.email === d.email) || (d.phone && m.phone === d.phone))) {
+            return later<PasswordResult>({ ok: false, code: 'MEMBER_ALREADY_EXISTS' });
+          }
+          if (d.roles.includes('TEACHER') && teacherFull()) return later<PasswordResult>({ ok: false, code: 'PLAN_LIMIT_REACHED' });
+          setMembers((l) => [...l, { id: `m${Date.now()}`, userId: `u${Date.now()}`, name: d.name, email: d.email ?? null, phone: d.phone ?? null, active: true, roles: d.roles, allBranches: d.allBranches, branchIds: d.branchIds }]);
+          return later<PasswordResult>({ ok: true, temporaryPassword: temp() });
+        },
+        update: async (id, d) => {
+          const m = members.find((x) => x.id === id)!;
+          if (m.active && !m.roles.includes('TEACHER') && d.roles.includes('TEACHER') && teacherFull()) return later(limit);
+          setMembers((l) => l.map((x) => (x.id === id ? { ...x, ...d } : x)));
+          return later(ok);
+        },
+        setActive: async (id, active) => {
+          const m = members.find((x) => x.id === id)!;
+          if (active && m.roles.includes('TEACHER') && teacherFull()) return later(limit);
+          setMembers((l) => l.map((x) => (x.id === id ? { ...x, active } : x)));
+          return later(ok);
+        },
+        resetPassword: async () => later<PasswordResult>({ ok: true, temporaryPassword: temp() }),
+      },
+    };
+  }, [members, limits]);
+
+  const initialTab: SettingsTab = tab === 'plan' || tab === 'team' ? tab : tab === 'general' || tab === 'center' ? 'general' : 'branches';
 
   return (
     <ScreenFrame mobileTitle={t.settings.title}>
@@ -92,6 +128,7 @@ export function SettingsScreen({ state, tab }: { state?: string; tab?: string })
         error={view === 'error'}
         onRetry={() => undefined}
         initialTab={initialTab}
+        team={team}
       />
     </ScreenFrame>
   );

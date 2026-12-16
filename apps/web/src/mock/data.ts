@@ -136,3 +136,21 @@ export const BRANCHES: MockBranch[] = [
     rooms: [{ id: 'r9', name: 'قاعة 1', capacity: 25, active: true }],
   },
 ];
+
+/** Team (W15 → الفريق). Owner "أحمد سمير" is the signed-in user in this wireframe. */
+export interface MockMember {
+  id: string; userId: string; name: string; email: string | null; phone: string | null;
+  roles: ('OWNER' | 'TEACHER' | 'STAFF' | 'ACCOUNTANT')[]; active: boolean; allBranches: boolean; branchIds: string[];
+}
+export const TEAM_SELF_ID = 'u1';
+export const TEAM: MockMember[] = [
+  { id: 'm1', userId: 'u1', name: 'أحمد سمير', email: 'ahmed@elnokhba.example', phone: null, roles: ['OWNER'], active: true, allBranches: true, branchIds: [] },
+  { id: 'm2', userId: 'u2', name: 'منى عبد الحميد', email: null, phone: '01001234567', roles: ['TEACHER'], active: true, allBranches: true, branchIds: [] },
+  { id: 'm3', userId: 'u3', name: 'سامح جرجس', email: 'sameh.g@gmail.example', phone: null, roles: ['TEACHER'], active: true, allBranches: false, branchIds: ['b1'] },
+  { id: 'm4', userId: 'u4', name: 'هالة الشافعي', email: null, phone: '01112345678', roles: ['TEACHER'], active: true, allBranches: false, branchIds: ['b1', 'b2'] },
+  { id: 'm5', userId: 'u5', name: 'هبة عادل', email: null, phone: '01223456789', roles: ['STAFF'], active: true, allBranches: false, branchIds: ['b1'] },
+  { id: 'm6', userId: 'u6', name: 'كريم ناجي', email: 'karim.nagy@elnokhba.example', phone: null, roles: ['STAFF', 'ACCOUNTANT'], active: true, allBranches: true, branchIds: [] },
+  { id: 'm7', userId: 'u7', name: 'ياسمين فؤاد عبد الرحمن', email: 'yasmine@elnokhba.example', phone: null, roles: ['ACCOUNTANT'], active: true, allBranches: true, branchIds: [] },
+  { id: 'm8', userId: 'u8', name: 'محمود الفقي', email: null, phone: '01098765432', roles: ['TEACHER'], active: false, allBranches: true, branchIds: [] },
+];
+
