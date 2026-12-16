@@ -6,6 +6,8 @@ import { withoutTenant } from '../../common/tenancy/tenant-context';
 import { generateTemporaryPassword, hashPassword } from '../../common/auth/password';
 import { normalizePhone } from '../../common/auth/identifier';
 import type { CenterAccess } from '../../common/auth/auth-context';
+import { assertWithinLimit, lockCenterPlan } from '../../common/plans/plan-limits';
+import type { TxClient } from '../../common/prisma/prisma.service';
 import type { CreateMemberDto } from './members.dto';
 
 const memberSelect = {
@@ -47,6 +49,7 @@ export class MembersService {
     const passwordHash = temporaryPassword ? await hashPassword(temporaryPassword) : null;
 
     const membership = await this.prisma.db.$transaction(async (tx) => {
+      if (dto.roles.includes('TEACHER')) await this.assertTeacherSlot(tx, access.centerId);
       if (branchIds.length) {
         const found = await tx.branch.count({ where: { id: { in: branchIds } } });
         if (found !== branchIds.length) throw Errors.notFound();
@@ -83,6 +86,7 @@ export class MembersService {
       const before = await tx.membership.findUnique({ where: { id: membershipId }, select: memberSelect });
       if (!before) throw Errors.notFound();
       if (!active && before.user.id === actorUserId) throw Errors.cannotDisableSelf();
+      if (active && !before.active && before.roles.includes('TEACHER')) await this.assertTeacherSlot(tx, access.centerId);
       if (!active && before.roles.includes('OWNER')) {
         const owners = await tx.membership.count({ where: { active: true, roles: { has: 'OWNER' } } });
         if (owners <= 1) throw Errors.lastOwner();
@@ -97,5 +101,12 @@ export class MembersService {
       });
       return after;
     });
+  }
+
+  /** Plan limit on active teachers, checked under the center row lock (same transaction as the write). */
+  private async assertTeacherSlot(tx: TxClient, centerId: string): Promise<void> {
+    const limits = await lockCenterPlan(tx, centerId);
+    if (limits.maxTeachers === null) return;
+    assertWithinLimit(await tx.membership.count({ where: { active: true, roles: { has: 'TEACHER' } } }), limits.maxTeachers);
   }
 }

@@ -9,13 +9,18 @@ export interface PlanLimits {
   maxBranches: number | null;
   /** Active rooms in one branch. */
   maxRoomsPerBranch: number | null;
+  /**
+   * Active memberships with the TEACHER role. The solo plan is one teacher in one room, so a group
+   * of teachers cannot share a cheap solo account (one room or one teacher account each).
+   */
+  maxTeachers: number | null;
 }
 
 export const PLANS = {
-  trial: { maxBranches: 2, maxRoomsPerBranch: 10 },
-  solo: { maxBranches: 1, maxRoomsPerBranch: 3 },
-  center: { maxBranches: 3, maxRoomsPerBranch: 20 },
-  network: { maxBranches: null, maxRoomsPerBranch: null },
+  trial: { maxBranches: 2, maxRoomsPerBranch: 10, maxTeachers: null },
+  solo: { maxBranches: 1, maxRoomsPerBranch: 1, maxTeachers: 1 },
+  center: { maxBranches: 3, maxRoomsPerBranch: 20, maxTeachers: null },
+  network: { maxBranches: null, maxRoomsPerBranch: null, maxTeachers: null },
 } as const satisfies Record<string, PlanLimits>;
 
 export type PlanKey = keyof typeof PLANS;

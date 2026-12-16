@@ -10,6 +10,7 @@ describe('plans', () => {
     for (const p of Object.values(PLANS)) {
       if (p.maxBranches !== null) expect(PLANS.solo.maxBranches).toBeLessThanOrEqual(p.maxBranches);
       if (p.maxRoomsPerBranch !== null) expect(PLANS.solo.maxRoomsPerBranch).toBeLessThanOrEqual(p.maxRoomsPerBranch);
+      if (p.maxTeachers !== null) expect(PLANS.solo.maxTeachers).toBeLessThanOrEqual(p.maxTeachers);
     }
   });
 

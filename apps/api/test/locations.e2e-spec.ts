@@ -192,16 +192,18 @@ describe('center, branches and rooms', () => {
       await api(app).post(`/rooms/${room1}/activate`).set(as(staff)).expect(200);
     });
 
-    it('enforces the plan room limit per branch, including re-activation', async () => {
-      await setPlan(A, 'solo'); // 3 active rooms per branch
-      await api(app).post('/rooms').set(as(A.owner)).send({ branchId: A.branchId, name: 'قاعة 2', capacity: 30 }).expect(201);
-      const third = await api(app).post('/rooms').set(as(A.owner)).send({ branchId: A.branchId, name: 'قاعة 3', capacity: 30 }).expect(201);
-      const over = await api(app).post('/rooms').set(as(A.owner)).send({ branchId: A.branchId, name: 'قاعة 4', capacity: 30 });
+    it('enforces the plan room limit per branch, including re-activation (solo = one room)', async () => {
+      await setPlan(A, 'solo');
+      const active = (await api(app).get(`/rooms?branchId=${A.branchId}`).set(as(A.owner)).expect(200)).body.filter((r: any) => r.active);
+      expect(active).toHaveLength(1);
+      const over = await api(app).post('/rooms').set(as(A.owner)).send({ branchId: A.branchId, name: 'قاعة 2', capacity: 30 });
       expect([over.status, over.body.code]).toEqual([403, 'PLAN_LIMIT_REACHED']);
-      await api(app).post(`/rooms/${third.body.id}/deactivate`).set(as(A.owner)).expect(200);
-      await api(app).post('/rooms').set(as(A.owner)).send({ branchId: A.branchId, name: 'قاعة 4', capacity: 30 }).expect(201);
-      expect((await api(app).post(`/rooms/${third.body.id}/activate`).set(as(A.owner))).body.code).toBe('PLAN_LIMIT_REACHED');
+      await api(app).post(`/rooms/${active[0].id}/deactivate`).set(as(A.owner)).expect(200);
+      const swapped = await api(app).post('/rooms').set(as(A.owner)).send({ branchId: A.branchId, name: 'قاعة 2', capacity: 30 }).expect(201);
+      expect((await api(app).post(`/rooms/${active[0].id}/activate`).set(as(A.owner))).body.code).toBe('PLAN_LIMIT_REACHED');
       await setPlan(A, 'network');
+      await api(app).post(`/rooms/${active[0].id}/activate`).set(as(A.owner)).expect(200);
+      expect(swapped.body.active).toBe(true);
     });
 
     it('no rooms in an inactive branch', async () => {
@@ -257,6 +259,37 @@ describe('center, branches and rooms', () => {
       await expect(
         withoutTenant(() => prismaOf(app).room.create({ data: { centerId: A.centerId, branchId: B.branchId, name: 'cross', capacity: 5 } })),
       ).rejects.toMatchObject({ code: 'P2003' });
+    });
+  });
+
+  describe('plan limit: teachers (solo = one teacher account)', () => {
+    afterAll(() => setPlan(A, 'network'));
+
+    it('blocks a second active teacher, on create and on re-activation; other roles are free', async () => {
+      await setPlan(A, 'solo'); // A already has one active teacher
+      const add = (roles: string[], tag: string) =>
+        api(app).post('/members').set(as(A.owner)).send({ name: `مدرس ${tag}`, email: `limit-${tag}@center.test`, roles });
+      const over = await add(['TEACHER'], 'one');
+      expect([over.status, over.body.code]).toEqual([403, 'PLAN_LIMIT_REACHED']);
+      const mixed = await add(['STAFF', 'TEACHER'], 'mixed');
+      expect(mixed.body.code).toBe('PLAN_LIMIT_REACHED');
+      await add(['STAFF'], 'staff').expect(201);
+
+      await api(app).post(`/members/${teacher.membershipId}/deactivate`).set(as(A.owner)).expect(200);
+      await add(['TEACHER'], 'two').expect(201);
+      const back = await api(app).post(`/members/${teacher.membershipId}/activate`).set(as(A.owner));
+      expect([back.status, back.body.code]).toEqual([403, 'PLAN_LIMIT_REACHED']);
+    });
+
+    it('concurrent teacher invites never overshoot the limit', async () => {
+      await setPlan(A, 'solo');
+      const teachers = (await api(app).get('/members').set(as(A.owner)).expect(200)).body.filter((m: any) => m.active && m.roles.includes('TEACHER'));
+      for (const m of teachers) await api(app).post(`/members/${m.id}/deactivate`).set(as(A.owner)).expect(200);
+      const results = await Promise.all(
+        [1, 2, 3, 4].map((i) => api(app).post('/members').set(as(A.owner)).send({ name: `سباق ${i}`, email: `race-${i}@center.test`, roles: ['TEACHER'] })),
+      );
+      expect(results.filter((r) => r.status === 201)).toHaveLength(1);
+      expect(results.filter((r) => r.body.code === 'PLAN_LIMIT_REACHED')).toHaveLength(3);
     });
   });
 });
