@@ -12,7 +12,7 @@ test.skip(!process.env.SCREENSHOTS, 'set SCREENSHOTS=1');
 test.describe.configure({ mode: 'parallel' });
 
 // Sub-screens reviewed in all 8 combos too: [file prefix, path].
-const VARIANTS: [string, string][] = [...SCREENS.map((s): [string, string] => [s, s]), ['settings-team', 'settings?tab=team'], ['student-profile', 'students/s1'], ['student-new', 'students/new']];
+const VARIANTS: [string, string][] = [...SCREENS.map((s): [string, string] => [s, s]), ['settings-team', 'settings?tab=team'], ['student-profile', 'students/s1'], ['student-new', 'students/new'], ['groups', 'groups'], ['group-schedule', 'groups/schedule'], ['group-new', 'groups/new'], ['group', 'groups/g1']];
 
 for (const [screen, path] of VARIANTS) {
   for (const locale of LOCALES) {
@@ -49,6 +49,12 @@ const EXTRA: [string, string][] = [
   ['student-profile-inactive', '/dev/screens/students/s7'],
   ['student-profile-loading', '/dev/screens/students/s1?state=loading'],
   ['student-profile-notfound', '/dev/screens/students/s1?state=notfound'],
+  ['groups-empty', '/dev/screens/groups?state=empty'],
+  ['groups-loading', '/dev/screens/groups?state=loading'],
+  ['group-edit', '/dev/screens/groups/g2/edit'],
+  ['group-paused', '/dev/screens/groups/g9'],
+  ['group-teacher', '/dev/screens/groups/g2?as=teacher'],
+  ['group-notfound', '/dev/screens/groups/g1?state=notfound'],
 ];
 for (const [name, url] of EXTRA) {
   test(`state ${name}`, async ({ page, context, baseURL }) => {

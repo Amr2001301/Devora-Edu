@@ -8,9 +8,14 @@ import type {
   GuardianInput, GuardianMatch, NewStudentInput, ProfileInput, Result, StudentBranch, StudentDetail, StudentGuardian, StudentListItem, StudentPage,
   StudentQuery,
 } from '@/components/students/types';
+import type { StudentGroup } from '@/components/students/types';
 import { BRANCHES, STUDENTS } from './data';
 
-interface Row extends Omit<StudentDetail, 'guardians' | 'siblings' | 'branchName'> { links: { guardianId: string; relation: GuardianRelation; primary: boolean }[] }
+/** The groups store registers here so student profiles show their groups (mock only). */
+let groupsOf: (studentId: string) => StudentGroup[] = () => [];
+export function resolveStudentGroups(fn: (studentId: string) => StudentGroup[]): void { groupsOf = fn; }
+
+interface Row extends Omit<StudentDetail, 'guardians' | 'siblings' | 'branchName' | 'groups'> { links: { guardianId: string; relation: GuardianRelation; primary: boolean }[] }
 interface G { id: string; name: string; phone: string }
 
 export const STUDENT_BRANCHES: StudentBranch[] = BRANCHES.map((b) => ({ id: b.id, name: b.name, active: b.active }));
@@ -71,7 +76,7 @@ export function createStudentStore(branches: StudentBranch[] = STUDENT_BRANCHES)
     const ids = new Set(r.links.map((l) => l.guardianId));
     const siblings = rows.filter((x) => x.id !== r.id && x.links.some((l) => ids.has(l.guardianId))).map((x) => ({ id: x.id, name: x.name, code: x.code, active: x.active }));
     const { links: _links, ...rest } = r;
-    return { ...rest, branchName: branchName(r.branchId), guardians: sortedLinks(r).map(flat), siblings };
+    return { ...rest, branchName: branchName(r.branchId), guardians: sortedLinks(r).map(flat), siblings, groups: groupsOf(r.id) };
   };
   const later = <T,>(v: T) => new Promise<T>((res) => setTimeout(() => res(v), 200));
   const ok = <T,>(data: T): Result<T> => ({ ok: true, data });
@@ -101,6 +106,9 @@ export function createStudentStore(branches: StudentBranch[] = STUDENT_BRANCHES)
       const active = base.filter((r) => r.active).length;
       return later(ok({ items, total: filtered.length, page: q.page, pageSize: q.pageSize, counts: { all: base.length, active, inactive: base.length - active, newThisMonth: base.filter((r) => r.createdAt >= monthStart()).length } }));
     },
+
+    /** Minimal rows for pickers (groups). */
+    all(): StudentListItem[] { return rows.map(listItem); },
 
     get(id: string): StudentDetail | null {
       const r = findRow(id);

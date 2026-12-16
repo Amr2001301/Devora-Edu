@@ -2,12 +2,13 @@
 
 import { useId, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { CalendarDays, Hash, CirclePause, GraduationCap, HeartHandshake, History, IdCard, MapPin, MessageCircle, Pencil, Phone, Power, ShieldCheck, Star, Trash2, UserPlus, Users } from 'lucide-react';
+import { CalendarDays, Hash, CirclePause, GraduationCap, HeartHandshake, History, IdCard, LayoutGrid, MapPin, MessageCircle, Pencil, Phone, Power, ShieldCheck, Star, Trash2, UserPlus, Users } from 'lucide-react';
 import { normalizeEgMobile, translateError, type Grade, type GuardianRelation } from '@devora/shared';
 import { usePrefs } from '@/components/providers';
 import { AttentionBar, Avatar, Breadcrumbs, Button, FieldRows, IconButton, Input, KpiCard, Modal, Pill, SectionCard, Select, buttonClass, useToast } from '@/components/ui';
 import { telHref, whatsappHref } from '@/lib/contact';
 import { cn } from '@/lib/cn';
+import { StudentGroupsCard } from './student-groups';
 import { ChipRadios, ContactButtons, RELATIONS, StudentCode, useGradeLabel, useGradeOptions, useGuardianLookup, useRelationLabel } from './common';
 import type { ProfileActions, Result, StudentBranch, StudentDetail, StudentGuardian, StudentRoutes } from './types';
 
@@ -100,8 +101,13 @@ export function StudentProfile({ student, branches, actions, routes, onChange }:
       <dl aria-label={t.student.summaryLabel} className="mb-6 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <KpiCard icon={<Users />} label={t.student.guardians} value={num(s.guardians.length)} line={primary ? f(t.student.kpiPrimary, { name: primary.name }) : undefined} />
         <KpiCard icon={<HeartHandshake />} label={t.student.siblings} value={num(s.siblings.length)} line={s.siblings.length ? s.siblings.map((x) => x.name.split(' ')[0]).join('، ') : t.student.kpiNoSiblings} />
-        <KpiCard icon={<CalendarDays />} label={t.student.kpiSince} value={date(new Date(s.createdAt), { month: 'long' })} line={[date(new Date(s.createdAt), { year: 'numeric' }), s.createdBy ? f(t.student.by, { name: s.createdBy }) : null].filter(Boolean).join(' · ')} />
-        <KpiCard icon={<Hash />} label={t.students.code} value={String(s.code)} line={t.student.kpiCodeLine} />
+        <KpiCard icon={<CalendarDays />} label={t.student.kpiSince} value={date(new Date(s.createdAt), { month: 'short' })} line={[date(new Date(s.createdAt), { year: 'numeric' }), s.createdBy ? f(t.student.by, { name: s.createdBy }) : null].filter(Boolean).join(' · ')} />
+        {actions.groups ? (
+          <KpiCard icon={<LayoutGrid />} label={t.student.kpiGroups} value={num(s.groups.length)}
+            line={s.groups.length ? f(t.student.kpiGroupsLine, { count: num(s.groups.reduce((n, g) => n + g.slots.length, 0)) }) : t.student.kpiNoGroups} />
+        ) : (
+          <KpiCard icon={<Hash />} label={t.students.code} value={String(s.code)} line={t.student.kpiCodeLine} />
+        )}
       </dl>
 
       <div className="grid items-start gap-6 lg:grid-cols-12">
@@ -139,6 +145,8 @@ export function StudentProfile({ student, branches, actions, routes, onChange }:
             </ul>
             {s.guardians.length >= 3 && <p className="border-t border-line px-6 py-3 text-sm text-ink2">{t.student.guardianLimit}</p>}
           </SectionCard>
+
+          {actions.groups && routes.group && <StudentGroupsCard student={s} actions={actions.groups} groupHref={routes.group} onChange={onChange} />}
 
           <SectionCard icon={<IdCard />} title={t.student.details} description={t.student.detailsBody} padded={false}
             trailing={<Button size="sm" variant="ghost" iconStart={<Pencil className="size-4" />} onClick={() => setDialog({ kind: 'edit' })}>{t.common.edit}</Button>}>

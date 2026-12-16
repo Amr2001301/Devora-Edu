@@ -14,6 +14,12 @@ const PAGES = [
   '/dev/screens/students/s1',
   '/dev/screens/students/s7',
   '/dev/screens/students/new',
+  '/dev/screens/groups',
+  '/dev/screens/groups/schedule',
+  '/dev/screens/groups/new',
+  '/dev/screens/groups/g1',
+  '/dev/screens/groups/g9',
+  '/dev/screens/groups/g2?as=teacher',
 ];
 
 test.describe('accessibility (axe, WCAG 2.1 AA)', () => {
@@ -320,4 +326,100 @@ test('student profile: guardians (add, main contact, remove), edit details, drop
   await expect(page.getByRole('status').filter({ hasText: 'الطالب ده منقطع' })).toBeVisible();
   await page.getByRole('button', { name: 'إعادة تفعيل' }).click();
   await expect(page.getByText(`رجع ${name} منتظم`)).toBeVisible();
+});
+
+test('groups list: search, paused tab, full group is flagged in words, open a group', async ({ page }) => {
+  await page.goto('/dev/screens/groups');
+  await expect(page.getByRole('heading', { level: 1, name: 'المجموعات' })).toBeVisible();
+  await page.getByRole('tab', { name: /متوقفة/ }).click();
+  await expect(page.getByRole('link', { name: /رياضيات 3ع/ })).toBeVisible();
+  await page.getByRole('tab', { name: /شغّالة/ }).click();
+  await page.getByPlaceholder('ابحث بالمجموعة أو المادة أو المدرس').fill('فيزيا'); // Arabic-tolerant
+  await expect(page.getByRole('link', { name: /كيمياء/ })).toHaveCount(0);
+  const full = page.getByRole('link', { name: /فيزياء 3ث — السبت والتلات 4م/ });
+  await expect(page.getByRole('listitem').filter({ has: full })).toContainText('مليانة');
+  await full.click();
+  await expect(page).toHaveURL(/\/dev\/screens\/groups\/g1$/);
+});
+
+test('new group: validation, live room/teacher clash, then save a free time', async ({ page }) => {
+  await page.goto('/dev/screens/groups/new');
+  await page.getByRole('button', { name: 'حفظ المجموعة' }).click();
+  await expect(page.getByText('اكتب المادة.')).toBeVisible();
+
+  await page.getByLabel(/^المادة/).fill('فيزياء');
+  await page.getByLabel(/^المرحلة/).selectOption({ label: 'الثالث الثانوي' });
+  await page.getByLabel(/^المدرس/).selectOption({ label: 'منى عبد الحميد' });
+  await page.getByLabel(/^اليوم/).selectOption({ label: 'السبت' });
+  await page.getByLabel(/^من/).fill('16:30');
+  await page.getByLabel(/^لحد/).fill('18:00');
+  await page.getByLabel(/^القاعة/).selectOption({ label: 'قاعة 2 (40)' });
+  await expect(page.getByText(/قاعة 2 محجوزة لـ"فيزياء 3ث — السبت والتلات 4م"/)).toBeVisible();
+  await page.getByLabel(/^القاعة/).selectOption({ label: 'قاعة 3 (30)' }); // free room, same teacher
+  await expect(page.getByText(/المدرس عنده "فيزياء 3ث — السبت والتلات 4م"/)).toBeVisible();
+  await page.getByLabel(/^أقصى عدد طلاب/).fill('20');
+  await page.getByRole('button', { name: 'حفظ المجموعة' }).click();
+  await expect(page.getByText('فيه ميعاد محتاج يتعدّل.').first()).toBeVisible();
+  await expect(page).toHaveURL(/\/groups\/new$/);
+
+  await page.getByLabel(/^من/).fill('20:00');
+  await page.getByLabel(/^لحد/).fill('21:30');
+  await expect(page.getByText(/^القاعة والمدرس فاضيين ·/)).toBeVisible();
+  await expect(page.getByLabel(/^اسم المجموعة/)).toHaveValue('فيزياء الثالث الثانوي — السبت 8:00 م'); // suggested from subject, grade and time
+  await page.getByRole('button', { name: 'حفظ المجموعة' }).click();
+  await expect(page).toHaveURL(/\/dev\/screens\/groups\/[\w-]+$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('فيزياء');
+});
+
+test('group page: a full group blocks adding; remove a student, then add one back', async ({ page }) => {
+  await page.goto('/dev/screens/groups/g1');
+  await page.getByRole('button', { name: 'إضافة طالب' }).click();
+  const add = page.getByRole('dialog', { name: /^إضافة طالب لـ/ });
+  await expect(add.getByRole('status')).toContainText('المجموعة مليانة');
+  await add.getByRole('button', { name: 'إغلاق' }).click();
+
+  const first = page.getByRole('button', { name: /^خروج .* من المجموعة$/ }).first();
+  const label = (await first.getAttribute('aria-label'))!;
+  const name = label.replace(/^خروج /, '').replace(/ من المجموعة$/, '');
+  await first.click();
+  await page.getByRole('dialog', { name: `خروج ${name}؟` }).getByRole('button', { name: 'خروج' }).click();
+  await expect(page.getByText(`خرج ${name} من المجموعة`)).toBeVisible();
+
+  await page.getByRole('button', { name: 'إضافة طالب' }).click();
+  await add.getByRole('searchbox').fill(name.split(' ')[0]);
+  await add.getByRole('button', { name: `ضيف ${name}` }).click();
+  await expect(page.getByText(`اتضاف ${name}`)).toBeVisible();
+});
+
+test('group page: a teacher sees their group read-only', async ({ page }) => {
+  await page.goto('/dev/screens/groups/g2?as=teacher');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('رياضيات');
+  await expect(page.getByText('دي مجموعتك. التعديل وإضافة الطلاب من السكرتارية.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'إضافة طالب' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'تعديل المجموعة' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^خروج / })).toHaveCount(0);
+});
+
+test('weekly schedule on mobile: day tabs list that day\'s sessions', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/dev/screens/groups/schedule');
+  await page.getByRole('tab', { name: /الجمعة/ }).click();
+  await expect(page.getByRole('link', { name: /مراجعة نهائية فيزياء 3ث/ })).toBeVisible();
+});
+
+test('student profile: join a group (same grade first) and leave it', async ({ page }) => {
+  await page.goto('/dev/screens/students/s1');
+  await page.getByRole('button', { name: 'إضافة لمجموعة' }).click();
+  const dialog = page.getByRole('dialog', { name: /لمجموعة$/ });
+  await expect(dialog.getByRole('heading', { name: 'نفس مرحلته' })).toBeVisible();
+  const join = dialog.getByRole('button', { name: /^ضيف / }).first();
+  const group = (await join.getAttribute('aria-label'))!.replace(/^ضيف /, '');
+  await join.click();
+  await expect(page.getByText(`اتضاف لـ${group}`)).toBeVisible();
+  await expect(page.getByRole('link', { name: group, exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: `خروج من ${group}` }).click();
+  await page.getByRole('dialog', { name: `خروج من ${group}؟` }).getByRole('button', { name: 'خروج' }).click();
+  await expect(page.getByText(`خرج من ${group}`)).toBeVisible();
+  await expect(page.getByRole('link', { name: group, exact: true })).toHaveCount(0);
 });

@@ -8,12 +8,14 @@ import { StudentProfile } from '@/components/students/student-profile';
 import type { ProfileActions, StudentDetail } from '@/components/students/types';
 import { Card, EmptyState, Skeleton, buttonClass } from '@/components/ui';
 import { STUDENT_BRANCHES, studentStore } from '@/mock/students';
+import { groupStore } from '@/mock/groups';
 import { DEV_STUDENT_ROUTES } from '../routes';
 
 /** W4 wireframe: /dev/screens/students/s1 (s7 is a dropped-out student). States: ?state=loading | notfound. */
 export function StudentProfileScreen({ id, state }: { id: string; state?: string }) {
   const { t } = usePrefs();
   const store = useMemo(() => studentStore(), []);
+  const groups = useMemo(() => groupStore(), []);
   const [student, setStudent] = useState<StudentDetail | null>(() => (state === 'notfound' ? null : store.get(id)));
   const actions = useMemo<ProfileActions>(() => ({
     update: (d) => store.update(id, d),
@@ -23,7 +25,12 @@ export function StudentProfileScreen({ id, state }: { id: string; state?: string
     unlinkGuardian: (g) => store.unlink(id, g),
     updateGuardian: (g, d) => store.updateGuardian(id, g, d),
     lookupGuardian: (p) => store.lookupGuardian(p),
-  }), [store, id]);
+    groups: {
+      joinable: () => groups.joinable(),
+      join: async (g) => { const r = await groups.enroll(g, id); return r.ok ? { ok: true, data: store.get(id)! } : r; },
+      leave: async (g) => { const r = await groups.unenroll(g, id); return r.ok ? { ok: true, data: store.get(id)! } : r; },
+    },
+  }), [store, groups, id]);
 
   return (
     <ScreenFrame mobileTitle={student?.name ?? t.students.title}>
