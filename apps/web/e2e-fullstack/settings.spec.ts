@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { authenticator } from 'otplib';
 import { translateError } from '@devora/shared';
 import { ar } from '../src/i18n/ar';
@@ -13,7 +13,7 @@ import { FULLSTACK } from './env';
  */
 test.describe.configure({ mode: 'serial' });
 
-const { auth: A, settings: S, common: C } = ar;
+const { auth: A, settings: S, common: C, team: T, roles: R } = ar;
 const err = (code: Parameters<typeof translateError>[0]) => translateError(code, 'ar');
 
 const run = Date.now().toString(36);
@@ -49,6 +49,28 @@ async function platformAdminToken(): Promise<string> {
 
 async function fillOtp(page: Page, code: string) {
   await page.getByLabel(format(A.otpDigit, { n: 1 })).fill(code); // paste-style: one box takes all six digits
+}
+
+async function signInFresh(browser: Browser, identifier: string, password: string) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto('/login');
+  await page.getByLabel(A.identifier).fill(identifier);
+  await page.getByRole('textbox', { name: A.password, exact: true }).fill(password);
+  await page.getByRole('button', { name: A.signIn }).click();
+  return { page, close: () => context.close() };
+}
+
+async function expectFirstSignIn(browser: Browser, identifier: string, password: string) {
+  const { page, close } = await signInFresh(browser, identifier, password);
+  await expect(page.getByRole('heading', { name: A.changeTitle })).toBeVisible();
+  await close();
+}
+
+async function expectSignInRefused(browser: Browser, identifier: string, password: string) {
+  const { page, close } = await signInFresh(browser, identifier, password);
+  await expect(page.getByText(err('INVALID_CREDENTIALS'))).toBeVisible();
+  await close();
 }
 
 test.beforeAll(async () => {
@@ -176,6 +198,61 @@ test.describe('signed in', () => {
     await expect(page).toHaveURL(/\/login/);
     await page.goto('/settings');
     await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test('team: add a member, change roles, pause and reactivate, reset the password', async ({ page, browser }) => {
+    await page.goto('/settings?tab=team');
+    const table = page.getByRole('table', { name: T.caption });
+    const self = table.getByRole('row', { name: /أحمد سمير/ });
+    await expect(self.getByText(T.you)).toBeVisible();
+    await expect(self.getByRole('button')).toHaveCount(0);
+
+    // Add a secretary: the API returns a one-time password, shown once.
+    const email = `staff-${run}@center.test`;
+    await page.getByRole('button', { name: T.invite }).click();
+    let dialog = page.getByRole('dialog', { name: T.inviteTitle });
+    await dialog.getByLabel(T.name).fill('منى خالد');
+    await dialog.getByLabel(T.contact).fill(email);
+    await dialog.getByText(R.STAFF, { exact: true }).click();
+    await dialog.getByRole('button', { name: T.invite }).click();
+    let pw = page.getByRole('dialog', { name: format(T.passwordTitle, { name: 'منى خالد' }) });
+    await expect(pw.getByText(email)).toBeVisible();
+    const first = (await pw.locator('code').innerText()).trim();
+    expect(first.length).toBeGreaterThanOrEqual(10);
+    await pw.getByRole('button', { name: T.done }).click();
+    const row = table.getByRole('row', { name: /منى خالد/ });
+    await expect(row.getByText(R.STAFF)).toBeVisible();
+
+    // The password really works: first sign-in asks for a new password.
+    await expectFirstSignIn(browser, email, first);
+
+    // Roles: add accountant — persisted on the server.
+    await page.getByRole('button', { name: format(T.actionsFor, { action: T.edit, name: 'منى خالد' }) }).click();
+    dialog = page.getByRole('dialog', { name: format(T.editTitle, { name: 'منى خالد' }) });
+    await dialog.getByText(R.ACCOUNTANT, { exact: true }).click();
+    await dialog.getByRole('button', { name: C.save }).click();
+    await expect(page.getByText(format(T.saved, { name: 'منى خالد' }))).toBeVisible();
+    await page.reload();
+    await expect(row.getByText(R.ACCOUNTANT)).toBeVisible();
+
+    // Pause, then reactivate.
+    await page.getByRole('button', { name: format(T.actionsFor, { action: T.deactivate, name: 'منى خالد' }) }).click();
+    await page.getByRole('dialog', { name: format(T.deactivateTitle, { name: 'منى خالد' }) }).getByRole('button', { name: T.deactivate, exact: true }).click();
+    await expect(page.getByText(format(T.deactivated, { name: 'منى خالد' }))).toBeVisible();
+    await expect(row.getByText(T.inactive).first()).toBeVisible();
+    await page.getByRole('button', { name: format(T.actionsFor, { action: T.activate, name: 'منى خالد' }) }).click();
+    await expect(page.getByText(format(T.activated, { name: 'منى خالد' }))).toBeVisible();
+    await expect(row.getByText(T.active)).toBeVisible();
+
+    // Reset: a new one-time password replaces the old one.
+    await page.getByRole('button', { name: format(T.actionsFor, { action: T.resetPassword, name: 'منى خالد' }) }).click();
+    await page.getByRole('dialog', { name: format(T.resetTitle, { name: 'منى خالد' }) }).getByRole('button', { name: T.resetConfirm }).click();
+    pw = page.getByRole('dialog', { name: format(T.passwordTitle, { name: 'منى خالد' }) });
+    const second = (await pw.locator('code').innerText()).trim();
+    expect(second).not.toBe(first);
+    await pw.getByRole('button', { name: T.done }).click();
+    await expectFirstSignIn(browser, email, second);
+    await expectSignInRefused(browser, email, first);
   });
 
   test('the BFF refuses cross-site and non-allow-listed calls', async ({ page, request }) => {
