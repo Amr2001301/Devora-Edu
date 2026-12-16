@@ -134,6 +134,7 @@ describe('students & guardians', () => {
       const res = await list(staff, { pageSize: '3', sort: 'code', dir: 'desc' });
       expect(res.body.items).toHaveLength(3);
       expect(res.body.total).toBe(res.body.counts.all);
+      expect(res.body.counts.newThisMonth).toBe(res.body.counts.all); // all created just now
       expect(res.body.items[0].code).toBeGreaterThan(res.body.items[1].code);
       expect(res.body.items[0]).toHaveProperty('primaryGuardian.phone');
     });

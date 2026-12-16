@@ -4,6 +4,7 @@ import { MAX_GUARDIANS, foldArabic, latinDigits, normalizeEgMobile } from '@devo
 import { Errors, isUniqueViolation, normalizeName } from '../../common/errors/errors';
 import { PrismaService, type TxClient } from '../../common/prisma/prisma.service';
 import { AuditService } from '../../common/audit/audit.service';
+import { startOfMonthUtc } from '../../common/time/zoned';
 import { branchScope, canSeeBranch } from '../../common/auth/branch-scope';
 import type { CenterAccess } from '../../common/auth/auth-context';
 import type {
@@ -100,13 +101,16 @@ export class StudentsService {
     const orderBy: Prisma.StudentOrderByWithRelationInput[] =
       query.sort === 'code' ? [{ code: dir }] : query.sort === 'createdAt' ? [{ createdAt: dir }, { code: dir }] : [{ nameSearch: dir }, { code: 'asc' }];
 
-    const [rows, total, active, inactive] = await Promise.all([
+    const center = await this.prisma.db.center.findUniqueOrThrow({ where: { id: access.centerId }, select: { timezone: true } });
+    const monthStart = startOfMonthUtc(new Date(), center.timezone);
+    const [rows, total, active, inactive, newThisMonth] = await Promise.all([
       this.prisma.db.student.findMany({ where, select: listSelect, orderBy, skip: (page - 1) * pageSize, take: pageSize }),
       this.prisma.db.student.count({ where }),
       this.prisma.db.student.count({ where: { ...base, active: true } }),
       this.prisma.db.student.count({ where: { ...base, active: false } }),
+      this.prisma.db.student.count({ where: { ...base, createdAt: { gte: monthStart } } }),
     ]);
-    return { items: rows.map(presentListItem), total, page, pageSize, counts: { all: active + inactive, active, inactive } };
+    return { items: rows.map(presentListItem), total, page, pageSize, counts: { all: active + inactive, active, inactive, newThisMonth } };
   }
 
   async get(access: CenterAccess, id: string) {
