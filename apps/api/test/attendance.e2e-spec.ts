@@ -82,7 +82,7 @@ describe('attendance & absence notices', () => {
 
     it('a roster lists enrolled students, unmarked; unknown meetings and other teachers get 404', async () => {
       const r = (await roster(staff).expect(200)).body;
-      expect(r).toMatchObject({ sessionId: null, isToday: true, editable: true, roomName: 'قاعة 1', counts: { unmarked: 3 } });
+      expect(r).toMatchObject({ sessionId: null, isToday: true, editable: true, timezone: 'Africa/Cairo', roomName: 'قاعة 1', counts: { unmarked: 3 } });
       expect(r.students.map((s: { name: string; status: unknown }) => [s.name, s.status])).toEqual([['سلمى أحمد', null], ['مريم علي', null], ['يوسف محمود', null]]);
       await roster(staff, { ...meeting(), startMin: H(9) }).expect(404);
       await roster(karim).expect(404);

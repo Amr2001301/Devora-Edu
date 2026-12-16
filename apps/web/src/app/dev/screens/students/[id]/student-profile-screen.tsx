@@ -9,13 +9,16 @@ import type { ProfileActions, StudentDetail } from '@/components/students/types'
 import { Card, EmptyState, Skeleton, buttonClass } from '@/components/ui';
 import { STUDENT_BRANCHES, studentStore } from '@/mock/students';
 import { groupStore } from '@/mock/groups';
+import { attendanceStore } from '@/mock/attendance';
 import { DEV_STUDENT_ROUTES } from '../routes';
+import { DEV_ATTENDANCE_ROUTES } from '../../attendance/routes';
 
 /** W4 wireframe: /dev/screens/students/s1 (s7 is a dropped-out student). States: ?state=loading | notfound. */
 export function StudentProfileScreen({ id, state }: { id: string; state?: string }) {
   const { t } = usePrefs();
   const store = useMemo(() => studentStore(), []);
   const groups = useMemo(() => groupStore(), []);
+  const attendance = useMemo(() => attendanceStore(), []);
   const [student, setStudent] = useState<StudentDetail | null>(() => (state === 'notfound' ? null : store.get(id)));
   const actions = useMemo<ProfileActions>(() => ({
     update: (d) => store.update(id, d),
@@ -30,7 +33,11 @@ export function StudentProfileScreen({ id, state }: { id: string; state?: string
       join: async (g) => { const r = await groups.enroll(g, id); return r.ok ? { ok: true, data: store.get(id)! } : r; },
       leave: async (g) => { const r = await groups.unenroll(g, id); return r.ok ? { ok: true, data: store.get(id)! } : r; },
     },
-  }), [store, groups, id]);
+    attendance: {
+      month: (m) => new Promise((res) => setTimeout(() => res({ ok: true, data: attendance.month(id, m) }), 200)),
+      thisMonth: attendance.today.slice(0, 7),
+    },
+  }), [store, groups, attendance, id]);
 
   return (
     <ScreenFrame mobileTitle={student?.name ?? t.students.title}>
@@ -40,7 +47,7 @@ export function StudentProfileScreen({ id, state }: { id: string; state?: string
           <div className="grid gap-6 lg:grid-cols-12"><Skeleton className="h-64 rounded-2xl lg:col-span-8" /><Skeleton className="h-64 rounded-2xl lg:col-span-4" /></div>
         </div>
       ) : student ? (
-        <StudentProfile key={student.id} student={student} branches={STUDENT_BRANCHES} actions={actions} routes={DEV_STUDENT_ROUTES} onChange={setStudent} />
+        <StudentProfile key={student.id} student={student} branches={STUDENT_BRANCHES} actions={actions} routes={{ ...DEV_STUDENT_ROUTES, session: DEV_ATTENDANCE_ROUTES.session }} onChange={setStudent} />
       ) : (
         <Card padded={false}>
           <EmptyState kind="search" title={t.student.notFoundTitle} body={t.student.notFoundBody}

@@ -1,3 +1,4 @@
+import type { MeetingRef, StudentMonth } from '@/components/attendance/types';
 import type { ErrorCode, Grade, GuardianRelation } from '@devora/shared';
 
 /** Shapes returned by the students API (slice 4). Same for the mock wireframes and the real screens. */
@@ -120,6 +121,8 @@ export interface ProfileActions {
   lookupGuardian: (phone: string) => Promise<Result<GuardianMatch | null>>;
   /** Group membership (slice 5). The profile shows its groups section only when this is given. */
   groups?: StudentGroupActions;
+  /** The month's attendance (slice 6). `thisMonth` is the center's current YYYY-MM. */
+  attendance?: { month: (month: string) => Promise<Result<StudentMonth>>; thisMonth: string };
 }
 
 export interface StudentGroupActions {
@@ -142,4 +145,6 @@ export interface StudentRoutes {
   profile: (id: string) => string;
   /** Group page (slice 5). */
   group?: (id: string) => string;
+  /** Attendance sheet of one meeting (slice 6). */
+  session?: (m: MeetingRef) => string;
 }

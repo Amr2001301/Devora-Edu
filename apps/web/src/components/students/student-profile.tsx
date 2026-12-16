@@ -9,6 +9,7 @@ import { AttentionBar, Avatar, Breadcrumbs, Button, FieldRows, IconButton, Input
 import { telHref, whatsappHref } from '@/lib/contact';
 import { cn } from '@/lib/cn';
 import { StudentGroupsCard } from './student-groups';
+import { StudentAttendanceCard } from '@/components/attendance/student-attendance';
 import { ChipRadios, ContactButtons, RELATIONS, StudentCode, useGradeLabel, useGradeOptions, useGuardianLookup, useRelationLabel } from './common';
 import type { ProfileActions, Result, StudentBranch, StudentDetail, StudentGuardian, StudentRoutes } from './types';
 
@@ -147,6 +148,8 @@ export function StudentProfile({ student, branches, actions, routes, onChange }:
           </SectionCard>
 
           {actions.groups && routes.group && <StudentGroupsCard student={s} actions={actions.groups} groupHref={routes.group} onChange={onChange} />}
+
+          {actions.attendance && <StudentAttendanceCard load={actions.attendance.month} thisMonth={actions.attendance.thisMonth} sessionHref={routes.session} />}
 
           <SectionCard icon={<IdCard />} title={t.student.details} description={t.student.detailsBody} padded={false}
             trailing={<Button size="sm" variant="ghost" iconStart={<Pencil className="size-4" />} onClick={() => setDialog({ kind: 'edit' })}>{t.common.edit}</Button>}>

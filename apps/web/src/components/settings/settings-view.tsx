@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import {
-  Armchair, Building2, CircleAlert, CircleCheck, CirclePause, DoorOpen, Globe, MapPin, Pencil, Phone, Plus, Power, Sparkles, Users,
+  Armchair, BellRing, Building2, CircleAlert, CircleCheck, CirclePause, DoorOpen, Globe, MapPin, Pencil, Phone, Plus, Power, Sparkles, Users,
 } from 'lucide-react';
-import { planLimits, translateError, type ErrorCode, type PlanLimits } from '@devora/shared';
+import { ABSENCE_DELAY_MAX, planLimits, translateError, type ErrorCode, type PlanLimits } from '@devora/shared';
 import { usePrefs } from '@/components/providers';
 import {
   Badge, Button, EmptyState, IconButton, Input, KpiCard, Meter, Modal, Skeleton, Tabs, useToast,
@@ -103,23 +103,29 @@ const panelClass = 'surface rounded-2xl';
 /* ─── General ──────────────────────────────────────────────────── */
 
 function GeneralPanel({ center, save }: { center: SettingsCenter; save: SettingsActions['saveCenter'] }) {
-  const { t, locale } = usePrefs();
+  const { t, f, num, locale } = usePrefs();
   const { show } = useToast();
-  const initial = useMemo<CenterInput>(() => ({ name: center.name, defaultLocale: center.defaultLocale, numeralSystem: center.numeralSystem }), [center]);
+  const initial = useMemo<CenterInput>(() => ({ name: center.name, defaultLocale: center.defaultLocale, numeralSystem: center.numeralSystem, absenceNoticeDelayMin: center.absenceNoticeDelayMin }), [center]);
   const [form, setForm] = useState<CenterInput>(initial);
   const [nameError, setNameError] = useState<string>();
+  const [delayError, setDelayError] = useState<string>();
   const [saving, setSaving] = useState(false);
   useEffect(() => setForm(initial), [initial]);
-  const dirty = form.name !== initial.name || form.defaultLocale !== initial.defaultLocale || form.numeralSystem !== initial.numeralSystem;
+  const dirty = form.name !== initial.name || form.defaultLocale !== initial.defaultLocale || form.numeralSystem !== initial.numeralSystem
+    || form.absenceNoticeDelayMin !== initial.absenceNoticeDelayMin;
 
   async function submit(e?: FormEvent) {
     e?.preventDefault();
     if (form.name.trim().length < 2) return setNameError(t.settings.nameRequired);
+    const delay = form.absenceNoticeDelayMin;
+    if (delay !== undefined && !(Number.isInteger(delay) && delay >= 0 && delay <= ABSENCE_DELAY_MAX)) return setDelayError(f(t.settings.absenceDelayRange, { min: num(0), max: num(ABSENCE_DELAY_MAX) }));
     setSaving(true);
-    const r = await save({ ...form, name: form.name.trim() });
+    const { absenceNoticeDelayMin, ...rest } = form;
+    const r = await save({ ...rest, name: form.name.trim(), ...(absenceNoticeDelayMin !== initial.absenceNoticeDelayMin ? { absenceNoticeDelayMin } : {}) });
     setSaving(false);
-    if (r.ok) { setNameError(undefined); show({ tone: 'success', title: t.settings.saved }); }
+    if (r.ok) { setNameError(undefined); setDelayError(undefined); show({ tone: 'success', title: t.settings.saved }); }
     else if (r.fields?.name) setNameError(translateError(r.code, locale));
+    else if (r.fields?.absenceNoticeDelayMin) setDelayError(f(t.settings.absenceDelayRange, { min: num(0), max: num(ABSENCE_DELAY_MAX) }));
     else show({ tone: 'error', title: translateError(r.code, locale) });
   }
 
@@ -160,6 +166,21 @@ function GeneralPanel({ center, save }: { center: SettingsCenter; save: Settings
           <Input label={t.settings.timezone} value={center.timezone === 'Africa/Cairo' ? t.settings.timezoneValue : center.timezone} readOnly iconStart={<Globe />} hint={t.settings.timezoneHint} />
         </div>
       </Section>
+
+      {initial.absenceNoticeDelayMin !== undefined && (
+        <Section title={t.settings.noticesTitle} body={t.settings.noticesBody}>
+          <div className={cn(panelClass, 'p-5 sm:p-6')}>
+            <Input
+              label={t.settings.absenceDelay}
+              type="number" inputMode="numeric" step={1} ltr
+              value={Number.isNaN(form.absenceNoticeDelayMin) ? '' : String(form.absenceNoticeDelayMin)}
+              onChange={(e) => { setDelayError(undefined); setForm({ ...form, absenceNoticeDelayMin: e.target.value === '' ? Number.NaN : Number(e.target.value) }); }}
+              iconStart={<BellRing />} end={<span className="me-2 text-sm text-ink2">{t.settings.minutes}</span>}
+              hint={t.settings.absenceDelayHint} error={delayError} className="max-w-xs"
+            />
+          </div>
+        </Section>
+      )}
 
       {dirty && (
         <div role="region" aria-label={t.settings.unsaved} className="glass fixed inset-x-0 bottom-0 z-20 border-t border-line md:start-19 lg:start-68">

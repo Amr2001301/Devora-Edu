@@ -130,7 +130,7 @@ export class AttendanceService {
       date: q.date, weekday: weekdayOf(q.date), startMin: q.startMin,
       endMin: session?.endMin ?? slot!.endMin, roomName: session?.room.name ?? slot!.room.name,
       sessionId: session?.id ?? null, takenAt: session?.createdAt ?? null,
-      isToday: q.date === today, editable: window === 'open', lockReason: window === 'open' ? null : window,
+      isToday: q.date === today, editable: window === 'open', lockReason: window === 'open' ? null : window, timezone,
       counts, rate: attendanceRate(counts), students,
     };
   }

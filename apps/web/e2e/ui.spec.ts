@@ -20,6 +20,11 @@ const PAGES = [
   '/dev/screens/groups/g1',
   '/dev/screens/groups/g9',
   '/dev/screens/groups/g2?as=teacher',
+  '/dev/screens/attendance?date=2026-12-20&as=staff',
+  '/dev/screens/attendance/g4?date=2026-12-21&start=900',
+  '/dev/screens/attendance/g5?date=2026-12-21&start=1020',
+  '/dev/screens/attendance/g3?date=2026-12-20&start=1080&as=staff',
+  '/dev/screens/attendance/g3?date=2026-12-20&start=1080',
 ];
 
 test.describe('accessibility (axe, WCAG 2.1 AA)', () => {
@@ -60,21 +65,123 @@ test('Ctrl+K opens quick search and finds a student by code', async ({ page }) =
   await expect(page.getByRole('dialog').getByRole('option').first()).toContainText('مريم');
 });
 
-test('attendance: all present, then keyboard shortcut marks an exception', async ({ page }) => {
+const SHEET = '/dev/screens/attendance/g5?date=2026-12-21&start=1020';
+const rowsOf = (page: import('@playwright/test').Page) => page.getByRole('list', { name: 'طلاب الحصة' }).locator('[tabindex="0"]');
+
+test('attendance day (W18): sessions in time order, live one first to take, taken one shows counts', async ({ page }) => {
   await page.goto('/dev/screens/attendance');
+  const cards = page.getByRole('list', { name: 'حصص اليوم' }).getByRole('article');
+  await expect(cards).toHaveCount(3);
+  await expect(cards.nth(0)).toContainText('خلصت');
+  await expect(cards.nth(0)).toContainText('5 من 7 حضروا');
+  await expect(cards.nth(0).getByRole('link', { name: 'تعديل الحضور' })).toBeVisible();
+  await expect(cards.nth(1)).toContainText('شغّالة دلوقتي');
+  await cards.nth(1).getByRole('link', { name: 'سجّل الحضور' }).click();
+  await expect(page).toHaveURL(/attendance\/g5\?date=2026-12-21&start=1020/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('رياضيات 2ث');
+});
+
+test('attendance day: a teacher sees only their groups; a future day is view-only', async ({ page }) => {
+  await page.goto('/dev/screens/attendance?as=teacher');
+  await expect(page.getByRole('list', { name: 'حصص اليوم' }).getByRole('article')).toHaveCount(1);
+  await page.goto('/dev/screens/attendance?date=2026-12-22');
+  await expect(page.getByText('اليوم ده لسه ما جاش')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'سجّل الحضور' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'اليوم اللي قبله' }).click();
+  await expect(page).toHaveURL(/date=2026-12-21/);
+});
+
+test('attendance sheet (W2): all present, shortcuts for exceptions, save sends only changes and queues the notice', async ({ page }) => {
+  await page.goto(SHEET);
+  const save = page.getByRole('complementary').getByRole('button', { name: /حفظ/ });
+  await expect(save).toBeDisabled();
   await page.getByRole('button', { name: 'الكل حاضر' }).click();
-  const tile = page.locator('li [tabindex="0"]').first();
-  await tile.focus();
+  const first = rowsOf(page).first();
+  await first.focus();
   // Arabic shortcut (غ = absent); Playwright has no key code for Arabic letters, so dispatch it.
-  await tile.dispatchEvent('keydown', { key: 'غ', bubbles: true });
-  await expect(tile).toHaveAttribute('aria-label', /غائب/);
-  // Latin shortcut on the next student (L = late).
-  const next = page.locator('li [tabindex="0"]').nth(1);
+  await first.dispatchEvent('keydown', { key: 'غ', bubbles: true });
+  await expect(first).toHaveAttribute('aria-label', /غائب/);
+  await expect(first).toContainText('مش محفوظ');
+  const next = rowsOf(page).nth(1);
   await next.focus();
   await page.keyboard.press('l');
   await expect(next).toHaveAttribute('aria-label', /متأخر/);
-  await page.getByRole('button', { name: 'حفظ الحضور' }).click();
+  await expect(save).toHaveText('حفظ 6 تغيير');
+  await save.click();
   await expect(page.getByRole('status').filter({ hasText: 'تم تسجيل الحضور' })).toBeVisible();
+  await expect(save).toBeDisabled();
+  await expect(first).toContainText('الإشعار هيتبعت');
+  await expect(first).not.toContainText('مش محفوظ');
+  // Correcting the absence before the alert goes out cancels it.
+  await first.focus();
+  await page.keyboard.press('p');
+  await save.click();
+  await expect(first).toContainText('اتلغى الإشعار');
+});
+
+test('attendance sheet: code + Enter marks present at once; outside the group offers "guest"; unknown code says so', async ({ page }) => {
+  await page.goto(SHEET);
+  const code = page.getByLabel('بالكود');
+  const firstCode = (await rowsOf(page).first().locator('bdi').first().textContent())!.replace(/\D/g, '');
+  await code.fill(firstCode);
+  await code.press('Enter');
+  await expect(page.getByText(/— حاضر$/)).toBeVisible();
+  await expect(rowsOf(page).first()).toHaveAttribute('aria-label', /حاضر/);
+  await expect(code).toHaveValue('');
+
+  await code.fill('9999');
+  await code.press('Enter');
+  await expect(page.getByText('مفيش طالب بالكود ده.')).toBeVisible();
+
+  await code.fill('1001');
+  await code.press('Enter');
+  await expect(page.getByText(/مش في المجموعة دي/)).toBeVisible();
+  await page.getByRole('button', { name: 'تسجيل كضيف' }).click();
+  await expect(page.getByText(/ضيف$/).first()).toBeVisible();
+  const guest = rowsOf(page).filter({ hasText: 'ضيف' });
+  await expect(guest).toHaveCount(1);
+  // A guest can only be present or late.
+  await expect(guest.getByRole('radio', { name: 'غائب' })).toBeDisabled();
+  await expect(guest.getByRole('radio', { name: 'متأخر' })).toBeEnabled();
+});
+
+test('attendance sheet: a past day is locked for staff; the owner may correct it without alerts', async ({ page }) => {
+  await page.goto('/dev/screens/attendance/g3?date=2026-12-20&start=1080&as=staff');
+  await expect(page.getByText('الحضور ده مقفول للتعديل')).toBeVisible();
+  await expect(page.getByLabel('بالكود')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /حفظ/ })).toHaveCount(0);
+  await expect(rowsOf(page).first().getByRole('radio').first()).toBeDisabled();
+
+  await page.goto('/dev/screens/attendance/g3?date=2026-12-20&start=1080');
+  await expect(page.getByText('بتعدّل حضور يوم فات')).toBeVisible();
+  await expect(page.getByText('تعديلات الأيام اللي فاتت مش بتبعت إشعارات غياب.')).toBeVisible();
+  await expect(rowsOf(page).first().getByRole('radio').first()).toBeEnabled();
+});
+
+test('student profile: the month attendance card, month by month', async ({ page }) => {
+  await page.goto('/dev/screens/students/s1');
+  const card = page.getByRole('region', { name: 'الحضور' });
+  await expect(card).toContainText('ديسمبر');
+  await expect(card).toContainText('حصة الشهر ده');
+  await expect(card.getByRole('button', { name: 'الشهر اللي بعده' })).toBeDisabled();
+  await card.getByRole('button', { name: 'الشهر اللي قبله' }).click();
+  await expect(card).toContainText('مفيش حصص متسجّلة له في الشهر ده.');
+});
+
+test('settings: the owner sets the absence alert delay (0–240 minutes)', async ({ page }) => {
+  await page.goto('/dev/screens/settings?tab=general');
+  const delay = page.getByLabel('ابعت الإشعار بعد');
+  await expect(delay).toHaveValue('15');
+  // Retry until hydrated: a fill before React takes over is reset to the saved value.
+  await expect(async () => {
+    await delay.fill('300');
+    await expect(page.getByRole('button', { name: 'حفظ التغييرات' })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await page.getByRole('button', { name: 'حفظ التغييرات' }).click();
+  await expect(page.getByText(/اكتب رقم من/)).toBeVisible();
+  await delay.fill('20');
+  await page.getByRole('button', { name: 'حفظ التغييرات' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'اتحفظت الإعدادات' })).toBeVisible();
 });
 
 test('language switch flips direction', async ({ page }) => {

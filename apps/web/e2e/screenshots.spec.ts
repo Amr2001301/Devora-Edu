@@ -12,7 +12,7 @@ test.skip(!process.env.SCREENSHOTS, 'set SCREENSHOTS=1');
 test.describe.configure({ mode: 'parallel' });
 
 // Sub-screens reviewed in all 8 combos too: [file prefix, path].
-const VARIANTS: [string, string][] = [...SCREENS.map((s): [string, string] => [s, s]), ['settings-team', 'settings?tab=team'], ['student-profile', 'students/s1'], ['student-new', 'students/new'], ['groups', 'groups'], ['group-schedule', 'groups/schedule'], ['group-new', 'groups/new'], ['group', 'groups/g1']];
+const VARIANTS: [string, string][] = [...SCREENS.map((s): [string, string] => [s, s]), ['settings-team', 'settings?tab=team'], ['student-profile', 'students/s1'], ['student-new', 'students/new'], ['groups', 'groups'], ['group-schedule', 'groups/schedule'], ['group-new', 'groups/new'], ['group', 'groups/g1'], ['attendance-sheet', 'attendance/g4?date=2026-12-21&start=900'], ['attendance-take', 'attendance/g5?date=2026-12-21&start=1020']];
 
 for (const [screen, path] of VARIANTS) {
   for (const locale of LOCALES) {
@@ -36,7 +36,15 @@ const EXTRA: [string, string][] = [
   ['today-loading', '/dev/screens/today?state=loading'],
   ['students-empty', '/dev/screens/students?state=empty'],
   ['students-error', '/dev/screens/students?state=error'],
-  ['attendance-offline', '/dev/screens/attendance?offline=1'],
+  ['attendance-offline', '/dev/screens/attendance/g5?date=2026-12-21&start=1020&offline=1'],
+  ['attendance-day-past', '/dev/screens/attendance?date=2026-12-20&as=staff'],
+  ['attendance-day-future', '/dev/screens/attendance?date=2026-12-22'],
+  ['attendance-day-empty', '/dev/screens/attendance?state=empty'],
+  ['attendance-day-loading', '/dev/screens/attendance?state=loading'],
+  ['attendance-day-teacher', '/dev/screens/attendance?as=teacher'],
+  ['attendance-locked', '/dev/screens/attendance/g3?date=2026-12-20&start=1080&as=staff'],
+  ['attendance-owner-past', '/dev/screens/attendance/g3?date=2026-12-20&start=1080'],
+  ['attendance-notfound', '/dev/screens/attendance/g9?date=2026-12-21&start=900'],
   ['collect-nothing-due', '/dev/screens/collect?state=empty'],
   ['login-error', '/dev/screens/login?state=error'],
   ['settings-center', '/dev/screens/settings?tab=general'],

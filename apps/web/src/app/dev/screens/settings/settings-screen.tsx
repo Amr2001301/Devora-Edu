@@ -28,7 +28,7 @@ export function SettingsScreen({ state, tab }: { state?: string; tab?: string })
   const { t } = usePrefs();
   const view = (['loading', 'error', 'limit', 'single', 'empty', 'solo'].includes(state ?? '') ? state : 'normal') as View;
   const [center, setCenter] = useState<SettingsCenter>({
-    id: 'c1', name: CENTER.name, defaultLocale: 'ar', numeralSystem: 'LATIN', timezone: 'Africa/Cairo', plan: view === 'limit' ? 'trial' : view === 'solo' ? 'solo' : 'center',
+    id: 'c1', name: CENTER.name, defaultLocale: 'ar', numeralSystem: 'LATIN', timezone: 'Africa/Cairo', absenceNoticeDelayMin: 15, plan: view === 'limit' ? 'trial' : view === 'solo' ? 'solo' : 'center',
   });
   const [branches, setBranches] = useState<SettingsBranch[]>(() => seed(view));
   const [members, setMembers] = useState<SettingsMember[]>(() =>

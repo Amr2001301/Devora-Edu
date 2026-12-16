@@ -1,14 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { CalendarCheck2, CalendarPlus, CalendarRange, IdCard, LayoutGrid, LogIn, Settings, Smartphone, Sun, UserPlus, Users, UsersRound, Wallet } from 'lucide-react';
+import { CalendarCheck2, ClipboardCheck, CalendarPlus, CalendarRange, IdCard, LayoutGrid, LogIn, Settings, Smartphone, Sun, UserPlus, Users, UsersRound, Wallet } from 'lucide-react';
 import { DevToolbar } from '@/components/dev/dev-toolbar';
 import { usePrefs } from '@/components/providers';
 import { Badge, Card, IconTile } from '@/components/ui';
 
 const SCREENS = [
   { id: 'W1', href: '/dev/screens/today', icon: Sun, ar: 'النهارده', en: 'Today', tpl: 'لوحة · Dashboard', states: ['loading', 'empty', 'error'] },
-  { id: 'W2', href: '/dev/screens/attendance', icon: CalendarCheck2, ar: 'تسجيل حضور حصة', en: 'Take attendance', tpl: 'تفاصيل · Detail', states: ['offline'] },
+  { id: 'W18', href: '/dev/screens/attendance', icon: CalendarCheck2, ar: 'حصص اليوم (الحضور)', en: "The day's sessions", tpl: 'قايمة · List', states: ['loading', 'empty', 'error', 'past', 'future', 'teacher'] },
+  { id: 'W2', href: '/dev/screens/attendance/g5?date=2026-12-21&start=1020', icon: ClipboardCheck, ar: 'تسجيل حضور حصة', en: 'Take attendance', tpl: 'تفاصيل · Detail', states: ['offline', 'locked', 'past', 'notfound'] },
   { id: 'W3', href: '/dev/screens/students', icon: Users, ar: 'قايمة الطلاب', en: 'Students list', tpl: 'قايمة · List', states: ['loading', 'empty', 'error'] },
   { id: 'W4', href: '/dev/screens/students/s1', icon: IdCard, ar: 'ملف طالب', en: 'Student profile', tpl: 'تفاصيل · Detail', states: ['loading', 'notfound'] },
   { id: 'W5', href: '/dev/screens/students/new', icon: UserPlus, ar: 'طالب جديد', en: 'New student', tpl: 'نموذج · Form', states: [] },

@@ -107,6 +107,8 @@ export function createGroupStore() {
     list(): Promise<Result<GroupListItem[]>> {
       return later(ok([...rows].sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name, 'ar')).map(listItem)));
     },
+    /** Synchronous snapshot, for the attendance mock. */
+    items(): GroupListItem[] { return rows.map(listItem); },
     get(id: string): GroupDetail | null {
       const r = find(id);
       return r ? detail(r) : null;

@@ -8,6 +8,8 @@ export interface SettingsCenter {
   numeralSystem: 'LATIN' | 'ARABIC_INDIC';
   timezone: string;
   plan: string;
+  /** Minutes between marking a student absent and alerting the guardian (slice 6). Hidden when not given. */
+  absenceNoticeDelayMin?: number;
 }
 
 export interface SettingsRoom {
@@ -30,7 +32,7 @@ export interface SettingsBranch {
 /** Outcome of a mutation: the API error code (translated by the screen) or success. */
 export type ActionResult = { ok: true } | { ok: false; code: ErrorCode; fields?: Record<string, string[]> };
 
-export interface CenterInput { name: string; defaultLocale: 'ar' | 'en'; numeralSystem: 'LATIN' | 'ARABIC_INDIC' }
+export interface CenterInput { name: string; defaultLocale: 'ar' | 'en'; numeralSystem: 'LATIN' | 'ARABIC_INDIC'; absenceNoticeDelayMin?: number }
 export interface BranchInput { name: string; address: string; phone: string }
 export interface RoomInput { name: string; capacity: number }
 
