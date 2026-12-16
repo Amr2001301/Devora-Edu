@@ -1,0 +1,45 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { usePrefs } from '@/components/providers';
+import { ScreenFrame } from '@/components/dev/screen-frame';
+import { StudentProfile } from '@/components/students/student-profile';
+import type { ProfileActions, StudentDetail } from '@/components/students/types';
+import { Card, EmptyState, Skeleton, buttonClass } from '@/components/ui';
+import { STUDENT_BRANCHES, studentStore } from '@/mock/students';
+import { DEV_STUDENT_ROUTES } from '../routes';
+
+/** W4 wireframe: /dev/screens/students/s1 (s7 is a dropped-out student). States: ?state=loading | notfound. */
+export function StudentProfileScreen({ id, state }: { id: string; state?: string }) {
+  const { t } = usePrefs();
+  const store = useMemo(() => studentStore(), []);
+  const [student, setStudent] = useState<StudentDetail | null>(() => (state === 'notfound' ? null : store.get(id)));
+  const actions = useMemo<ProfileActions>(() => ({
+    update: (d) => store.update(id, d),
+    setActive: (a) => store.setActive(id, a),
+    linkGuardian: (g) => store.linkGuardian(id, g),
+    setPrimary: (g) => store.setPrimary(id, g),
+    unlinkGuardian: (g) => store.unlink(id, g),
+    updateGuardian: (g, d) => store.updateGuardian(id, g, d),
+    lookupGuardian: (p) => store.lookupGuardian(p),
+  }), [store, id]);
+
+  return (
+    <ScreenFrame mobileTitle={student?.name ?? t.students.title}>
+      {state === 'loading' ? (
+        <div aria-busy className="flex flex-col gap-6">
+          <Skeleton className="h-28 rounded-2xl" />
+          <div className="grid gap-6 lg:grid-cols-12"><Skeleton className="h-64 rounded-2xl lg:col-span-8" /><Skeleton className="h-64 rounded-2xl lg:col-span-4" /></div>
+        </div>
+      ) : student ? (
+        <StudentProfile key={student.id} student={student} branches={STUDENT_BRANCHES} actions={actions} routes={DEV_STUDENT_ROUTES} onChange={setStudent} />
+      ) : (
+        <Card padded={false}>
+          <EmptyState kind="search" title={t.student.notFoundTitle} body={t.student.notFoundBody}
+            action={<Link href={DEV_STUDENT_ROUTES.list} className={buttonClass('secondary')}>{t.student.backToList}</Link>} />
+        </Card>
+      )}
+    </ScreenFrame>
+  );
+}

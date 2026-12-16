@@ -12,7 +12,7 @@ test.skip(!process.env.SCREENSHOTS, 'set SCREENSHOTS=1');
 test.describe.configure({ mode: 'parallel' });
 
 // Sub-screens reviewed in all 8 combos too: [file prefix, path].
-const VARIANTS: [string, string][] = [...SCREENS.map((s): [string, string] => [s, s]), ['settings-team', 'settings?tab=team']];
+const VARIANTS: [string, string][] = [...SCREENS.map((s): [string, string] => [s, s]), ['settings-team', 'settings?tab=team'], ['student-profile', 'students/s1'], ['student-new', 'students/new']];
 
 for (const [screen, path] of VARIANTS) {
   for (const locale of LOCALES) {
@@ -46,6 +46,9 @@ const EXTRA: [string, string][] = [
   ['settings-loading', '/dev/screens/settings?state=loading'],
   ['settings-team-solo', '/dev/screens/settings?tab=team&state=solo'],
   ['settings-plan-solo', '/dev/screens/settings?tab=plan&state=solo'],
+  ['student-profile-inactive', '/dev/screens/students/s7'],
+  ['student-profile-loading', '/dev/screens/students/s1?state=loading'],
+  ['student-profile-notfound', '/dev/screens/students/s1?state=notfound'],
 ];
 for (const [name, url] of EXTRA) {
   test(`state ${name}`, async ({ page, context, baseURL }) => {
@@ -93,4 +96,44 @@ test('team: one-time password dialog', async ({ page, context, baseURL }) => {
   await page.getByRole('button', { name: 'إنشاء كلمة مرور' }).click();
   await page.getByRole('dialog', { name: 'كلمة المرور المؤقتة لـهبة عادل' }).waitFor();
   await page.screenshot({ path: join(OUT, 'state-settings-team-password-mobile.png') });
+});
+
+test('new student: validation, existing guardian, duplicate, saved', async ({ page, context, baseURL }) => {
+  mkdirSync(OUT, { recursive: true });
+  await setPrefs(context, baseURL!, 'ar', 'light');
+  await page.setViewportSize(DEVICES.desktop);
+  await page.goto('/dev/screens/students/new');
+  await page.getByRole('button', { name: 'حفظ الطالب' }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(OUT, 'state-student-new-errors.png'), fullPage: true });
+
+  // A parent already in the center: the form links them (sibling) instead of asking for a name.
+  await page.goto('/dev/screens/students/s1');
+  const phone = (await page.getByRole('listitem').filter({ hasText: 'الأب' }).first().locator('bdi').innerText()).trim();
+  const name = (await page.getByRole('heading', { level: 1 }).innerText()).trim();
+  await page.goto('/dev/screens/students/new');
+  await page.getByLabel('اسم الطالب بالكامل').fill(name);
+  await page.getByLabel('المرحلة').selectOption('SECONDARY_3');
+  await page.getByLabel('موبايل ولي الأمر').fill(phone);
+  await page.getByText('ولي أمر مسجّل').waitFor();
+  await page.getByText('ولي الأمر وافق على تسجيل بيانات الطالب في السنتر').click();
+  await page.screenshot({ path: join(OUT, 'state-student-new-existing-guardian.png'), fullPage: true });
+  await page.getByRole('button', { name: 'حفظ الطالب' }).click();
+  await page.getByRole('dialog', { name: 'الطالب ده متسجّل قبل كده؟' }).waitFor();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(OUT, 'state-student-new-duplicate.png') });
+  await page.getByRole('button', { name: 'لأ، ده طالب تاني' }).click();
+  await page.getByText('ده كود الطالب', { exact: false }).waitFor();
+  await page.screenshot({ path: join(OUT, 'state-student-new-saved.png') });
+});
+
+test('student profile: add guardian dialog (mobile)', async ({ page, context, baseURL }) => {
+  mkdirSync(OUT, { recursive: true });
+  await setPrefs(context, baseURL!, 'ar', 'light');
+  await page.setViewportSize(DEVICES.mobile);
+  await page.goto('/dev/screens/students/s1');
+  await page.getByRole('button', { name: 'إضافة' }).click();
+  await page.getByRole('dialog').waitFor();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(OUT, 'state-student-add-guardian-mobile.png') });
 });

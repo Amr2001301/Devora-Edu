@@ -11,6 +11,9 @@ const PAGES = [
   '/dev/screens/settings?state=empty',
   '/dev/screens/settings?tab=team',
   '/dev/screens/settings?tab=team&state=solo',
+  '/dev/screens/students/s1',
+  '/dev/screens/students/s7',
+  '/dev/screens/students/new',
 ];
 
 test.describe('accessibility (axe, WCAG 2.1 AA)', () => {
@@ -198,4 +201,111 @@ test('team: on the solo plan a second teacher cannot be added', async ({ page })
   const dialog = page.getByRole('dialog', { name: 'إضافة عضو للفريق' });
   await expect(dialog.getByRole('checkbox', { name: 'مدرس', exact: true })).toBeDisabled();
   await expect(dialog.getByText('باقتك بتسمح بمدرس واحد بس.', { exact: false })).toBeVisible();
+});
+
+test('students list: Arabic-tolerant search, status tabs, open a profile', async ({ page }) => {
+  await page.goto('/dev/screens/students');
+  const table = page.getByRole('table', { name: 'الطلاب' });
+  await expect(table.getByRole('row')).toHaveCount(26); // header + 25 per page
+  await page.getByRole('searchbox', { name: 'ابحث بالاسم أو الكود أو الموبايل' }).fill('احمد محمود');
+  await expect(table.getByRole('row').nth(1)).toContainText('أحمد محمود');
+  await page.getByRole('searchbox').fill('');
+  await page.getByRole('tab', { name: /منقطعين/ }).click();
+  await expect(table.getByRole('row').nth(1)).toContainText('منقطع');
+  const first = table.getByRole('row').nth(1).getByRole('link').first();
+  const name = (await first.innerText()).trim();
+  await first.click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'الطالب ده منقطع' })).toBeVisible();
+});
+
+test('new student: validation, then register with a new guardian and land on the code', async ({ page }) => {
+  await page.goto('/dev/screens/students/new');
+  await page.getByRole('button', { name: 'حفظ الطالب' }).click();
+  await expect(page.getByText('اكتب اسم الطالب (كلمتين على الأقل).')).toBeVisible();
+  await expect(page.getByText('اختار المرحلة.')).toBeVisible();
+  await expect(page.getByText('اكتب رقم موبايل مصري صحيح (01xxxxxxxxx).')).toBeVisible();
+  await expect(page.getByText('لازم تأكد موافقة ولي الأمر.')).toBeVisible();
+  await expect(page.getByLabel('اسم الطالب بالكامل')).toBeFocused();
+
+  await page.getByLabel('اسم الطالب بالكامل').fill('تميم أشرف الجندي');
+  await page.getByLabel('المرحلة').selectOption('PREP_1');
+  await page.getByLabel('موبايل ولي الأمر').fill('٠١٢٠٠٠٠١١٢٢');
+  await page.getByLabel('اسم ولي الأمر').fill('أشرف الجندي');
+  await page.getByRole('button', { name: 'ولي أمر تاني' }).click();
+  await expect(page.getByRole('radio', { name: 'الأم' }).last()).toBeChecked();
+  await page.getByLabel('موبايل ولي الأمر').last().fill('01200001122');
+  await page.getByLabel('اسم ولي الأمر').last().fill('دينا');
+  await page.getByText('ولي الأمر وافق على تسجيل بيانات الطالب في السنتر').click();
+  await page.keyboard.press('Control+Enter');
+  await expect(page.getByText('الرقم ده مكتوب لولي أمر تاني فوق.')).toBeVisible();
+  await page.getByLabel('موبايل ولي الأمر').last().fill('01200003344');
+  await page.keyboard.press('Control+Enter');
+
+  const saved = page.getByRole('status').filter({ hasText: 'اتسجّل تميم أشرف الجندي' });
+  await expect(saved).toBeVisible();
+  await expect(saved.locator('bdi')).toHaveText(/^\d{4}$/);
+  await page.getByRole('link', { name: 'افتح ملف الطالب' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'تميم أشرف الجندي' })).toBeVisible();
+  const guardians = page.getByRole('listitem').filter({ hasText: 'دينا' });
+  await expect(guardians).toContainText('الأم');
+  await expect(page.getByRole('listitem').filter({ hasText: 'أشرف الجندي' }).filter({ hasText: 'التواصل الأساسي' })).toBeVisible();
+});
+
+test('new student: a known guardian number links the sibling; a twin warns before saving', async ({ page }) => {
+  await page.goto('/dev/screens/students/s1');
+  const name = (await page.getByRole('heading', { level: 1 }).innerText()).trim();
+  const phone = (await page.getByRole('listitem').filter({ hasText: 'التواصل الأساسي' }).locator('bdi').innerText()).trim();
+  await page.goto('/dev/screens/students/new');
+  await page.getByLabel('اسم الطالب بالكامل').fill(name);
+  await page.getByLabel('المرحلة').selectOption('SECONDARY_3');
+  await page.getByLabel('موبايل ولي الأمر').fill(phone);
+  await expect(page.getByRole('status').filter({ hasText: 'ولي أمر مسجّل' })).toContainText(name);
+  await expect(page.getByLabel('اسم ولي الأمر')).toHaveCount(0);
+  await page.getByText('ولي الأمر وافق على تسجيل بيانات الطالب في السنتر').click();
+  await page.getByRole('button', { name: 'حفظ الطالب' }).click();
+  const dialog = page.getByRole('dialog', { name: 'الطالب ده متسجّل قبل كده؟' });
+  await expect(dialog.getByText(name)).toBeVisible();
+  await dialog.getByRole('link', { name: 'افتح ملفه' }).click();
+  await expect(page).toHaveURL(/\/dev\/screens\/students\/s1$/);
+});
+
+test('student profile: guardians (add, main contact, remove), edit details, drop out and back', async ({ page }) => {
+  await page.goto('/dev/screens/students/s1');
+  const name = (await page.getByRole('heading', { level: 1 }).innerText()).trim();
+  await page.getByRole('button', { name: 'إضافة', exact: true }).click();
+  const add = page.getByRole('dialog', { name: `إضافة ولي أمر لـ${name}` });
+  await add.getByLabel('موبايل ولي الأمر').fill('01277778888');
+  await add.getByLabel('اسم ولي الأمر').fill('هدى السيد');
+  await add.getByRole('button', { name: 'حفظ' }).click();
+  await expect(page.getByText('اتضاف هدى السيد')).toBeVisible();
+  const hoda = page.getByRole('listitem').filter({ hasText: 'هدى السيد' });
+  await expect(hoda).toContainText('الأم');
+
+  await page.getByRole('button', { name: 'خلّي هدى السيد التواصل الأساسي' }).click();
+  await expect(hoda).toContainText('التواصل الأساسي');
+  await expect(page.getByRole('listitem').filter({ hasText: 'التواصل الأساسي' })).toHaveCount(1);
+  await expect(hoda.getByRole('link', { name: 'واتساب لـهدى السيد' })).toHaveAttribute('href', 'https://wa.me/201277778888');
+
+  await page.getByRole('button', { name: 'شيل هدى السيد من أولياء الأمور' }).click();
+  await page.getByRole('dialog', { name: 'شيل هدى السيد؟' }).getByRole('button', { name: 'شيله' }).click();
+  await expect(page.getByText('اتشال هدى السيد')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^شيل .* من أولياء الأمور$/ })).toHaveCount(0); // the last guardian stays
+
+  await page.getByRole('button', { name: 'تعديل البيانات' }).click();
+  const edit = page.getByRole('dialog', { name: `تعديل بيانات ${name}` });
+  await edit.getByLabel('موبايل الطالب').fill('123');
+  await edit.getByRole('button', { name: 'حفظ' }).click();
+  await expect(edit.getByText('اكتب رقم موبايل مصري صحيح (01xxxxxxxxx).')).toBeVisible();
+  await edit.getByLabel('موبايل الطالب').fill('');
+  await edit.getByLabel('المدرسة').fill('مدرسة الأورمان');
+  await edit.getByRole('button', { name: 'حفظ' }).click();
+  await expect(page.getByText('اتحفظت التعديلات')).toBeVisible();
+  await expect(page.getByText('مدرسة الأورمان')).toBeVisible();
+
+  await page.getByRole('button', { name: 'إيقاف الطالب' }).click();
+  await page.getByRole('dialog', { name: `إيقاف ${name}؟` }).getByRole('button', { name: 'إيقاف الطالب' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'الطالب ده منقطع' })).toBeVisible();
+  await page.getByRole('button', { name: 'إعادة تفعيل' }).click();
+  await expect(page.getByText(`رجع ${name} منتظم`)).toBeVisible();
 });
