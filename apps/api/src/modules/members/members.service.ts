@@ -8,7 +8,8 @@ import { normalizePhone } from '../../common/auth/identifier';
 import type { CenterAccess } from '../../common/auth/auth-context';
 import { assertWithinLimit, lockCenterPlan } from '../../common/plans/plan-limits';
 import type { TxClient } from '../../common/prisma/prisma.service';
-import type { CreateMemberDto } from './members.dto';
+import type { CreateMemberDto, UpdateMemberDto } from './members.dto';
+import type { CenterRole } from '@prisma/client';
 
 const memberSelect = {
   id: true,
@@ -40,6 +41,7 @@ export class MembersService {
     const allBranches = dto.allBranches ?? true;
     const branchIds = allBranches ? [] : (dto.branchIds ?? []);
     if (!allBranches && branchIds.length === 0) throw Errors.validation({ fields: { branchIds: ['arrayMinSize'] } });
+    if (!allBranches && dto.roles.includes('OWNER')) throw Errors.validation({ fields: { allBranches: ['ownerAllBranches'] } });
 
     // Users are global: look them up explicitly by email/phone (no tenant data involved).
     const existing = await withoutTenant(() =>
@@ -83,6 +85,8 @@ export class MembersService {
 
   async setActive(access: CenterAccess, actorUserId: string, membershipId: string, active: boolean) {
     return this.prisma.db.$transaction(async (tx) => {
+      // Serializes member changes of this center: "last owner" and the teacher limit are counts.
+      await lockCenterPlan(tx, access.centerId);
       const before = await tx.membership.findUnique({ where: { id: membershipId }, select: memberSelect });
       if (!before) throw Errors.notFound();
       if (!active && before.user.id === actorUserId) throw Errors.cannotDisableSelf();
@@ -109,4 +113,70 @@ export class MembersService {
     if (limits.maxTeachers === null) return;
     assertWithinLimit(await tx.membership.count({ where: { active: true, roles: { has: 'TEACHER' } } }), limits.maxTeachers);
   }
+
+  /** Changes roles and branch scope. Takes effect on the member's next request (roles are re-read). */
+  async update(access: CenterAccess, actorUserId: string, membershipId: string, dto: UpdateMemberDto) {
+    return this.prisma.db.$transaction(async (tx) => {
+      await lockCenterPlan(tx, access.centerId);
+      const before = await tx.membership.findUnique({ where: { id: membershipId }, select: memberSelect });
+      if (!before) throw Errors.notFound();
+      const roles: CenterRole[] = dto.roles ?? before.roles;
+      if (before.user.id === actorUserId && !sameRoles(roles, before.roles)) throw Errors.cannotChangeOwnRoles();
+      const allBranches = dto.allBranches ?? before.allBranches;
+      const branchIds = allBranches ? [] : (dto.branchIds ?? before.branches.map((b) => b.branchId));
+      if (!allBranches && branchIds.length === 0) throw Errors.validation({ fields: { branchIds: ['arrayMinSize'] } });
+      if (!allBranches && roles.includes('OWNER')) throw Errors.validation({ fields: { allBranches: ['ownerAllBranches'] } });
+      if (before.active && before.roles.includes('OWNER') && !roles.includes('OWNER')) {
+        const owners = await tx.membership.count({ where: { active: true, roles: { has: 'OWNER' } } });
+        if (owners <= 1) throw Errors.lastOwner();
+      }
+      if (before.active && !before.roles.includes('TEACHER') && roles.includes('TEACHER')) await this.assertTeacherSlot(tx, access.centerId);
+      if (branchIds.length) {
+        const found = await tx.branch.count({ where: { id: { in: branchIds } } });
+        if (found !== branchIds.length) throw Errors.notFound();
+      }
+      await tx.membership.update({ where: { id: membershipId }, data: { roles, allBranches } });
+      await tx.membershipBranch.deleteMany({ where: { membershipId } });
+      if (branchIds.length) {
+        await tx.membershipBranch.createMany({
+          data: branchIds.map((branchId) => ({ centerId: access.centerId, membershipId, branchId })),
+        });
+      }
+      const after = await tx.membership.findUniqueOrThrow({ where: { id: membershipId }, select: memberSelect });
+      await this.audit.log(tx, { action: 'member.update', entity: 'Membership', entityId: membershipId, before, after });
+      return after;
+    });
+  }
+
+  /**
+   * Issues a new one-time password (shown once to the owner), forces a change at next sign-in and ends
+   * the member's sessions. Users are global, so this is refused for anyone who also belongs to another
+   * center (or is a platform admin): an owner here must never be able to take over an account used elsewhere.
+   */
+  async resetPassword(access: CenterAccess, actorUserId: string, membershipId: string) {
+    const temporaryPassword = generateTemporaryPassword();
+    const passwordHash = await hashPassword(temporaryPassword);
+    await this.prisma.db.$transaction(async (tx) => {
+      const member = await tx.membership.findUnique({ where: { id: membershipId }, select: { id: true, user: { select: { id: true } } } });
+      if (!member) throw Errors.notFound();
+      const userId = member.user.id;
+      if (userId === actorUserId) throw Errors.forbidden(); // own password: use change-password
+      await withoutTenant(async () => {
+        // Explicit filter by this user; only a count of memberships outside this center.
+        const elsewhere = await tx.membership.count({ where: { userId, centerId: { not: access.centerId } } });
+        const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { isPlatformAdmin: true } });
+        if (elsewhere > 0 || user.isPlatformAdmin) throw Errors.memberInOtherCenter();
+        await tx.user.update({
+          where: { id: userId },
+          data: { passwordHash, mustChangePassword: true, failedLoginCount: 0, lockedUntil: null },
+        });
+        await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+      });
+      // Never log the password or its hash.
+      await this.audit.log(tx, { action: 'member.resetPassword', entity: 'Membership', entityId: membershipId, after: { mustChangePassword: true, sessionsEnded: true } });
+    });
+    return { temporaryPassword };
+  }
 }
+
+const sameRoles = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((r) => b.includes(r));

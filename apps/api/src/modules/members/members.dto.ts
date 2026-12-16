@@ -23,3 +23,15 @@ export class CreateMemberDto {
   @IsOptional() @IsArray() @ArrayUnique() @IsUUID('4', { each: true })
   branchIds?: string[];
 }
+
+/** Roles and branch scope of an existing member. Contact details belong to the person's own account. */
+export class UpdateMemberDto {
+  @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayUnique() @IsEnum(ASSIGNABLE_ROLES, { each: true })
+  roles?: CenterRole[];
+
+  @IsOptional() @IsBoolean()
+  allBranches?: boolean;
+
+  @IsOptional() @IsArray() @ArrayUnique() @IsUUID('4', { each: true })
+  branchIds?: string[];
+}

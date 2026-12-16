@@ -10,12 +10,13 @@ describe('BFF rules', () => {
       [['branches', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']],
       [['rooms', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'deactivate']],
       [['auth', '2fa', 'setup']], [['auth', 'change-password']],
+      [['members', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']], [['members', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'reset-password']],
     ])('allows %j', (seg) => expect(isProxyAllowed(seg)).toBe(true));
 
     it.each([
       [['auth', 'login']], [['auth', 'refresh']], [['auth', '2fa', 'verify']], [['platform', 'centers']],
       [['branches', '..', 'platform']], [['rooms', 'x;y']], [['branches', 'not-a-uuid']], [[]], [['center', '']],
-      [['health']], [['rooms%2F..']],
+      [['health']], [['rooms%2F..']], [['members', 'reset-password']], [['members', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'promote']],
     ])('refuses %j', (seg) => expect(isProxyAllowed(seg)).toBe(false));
   });
 

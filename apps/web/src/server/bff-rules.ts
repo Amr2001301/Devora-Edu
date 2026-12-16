@@ -23,7 +23,7 @@ const PROXY_ALLOW = [
   /^center$/,
   /^branches(\/[0-9a-f-]{36}(\/(activate|deactivate))?)?$/,
   /^rooms(\/[0-9a-f-]{36}(\/(activate|deactivate))?)?$/,
-  /^members(\/[0-9a-f-]{36}\/(activate|deactivate))?$/,
+  /^members(\/[0-9a-f-]{36}(\/(activate|deactivate|reset-password))?)?$/,
 ];
 
 export function isProxyAllowed(segments: string[]): boolean {

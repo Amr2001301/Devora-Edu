@@ -1,8 +1,10 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { AUTH_THROTTLE } from '../../common/throttle';
 import { CurrentAuth, Roles } from '../../common/auth/decorators';
 import type { AuthContext } from '../../common/auth/auth-context';
 import { MembersService } from './members.service';
-import { CreateMemberDto } from './members.dto';
+import { CreateMemberDto, UpdateMemberDto } from './members.dto';
 
 @Controller('members')
 export class MembersController {
@@ -32,5 +34,19 @@ export class MembersController {
   @HttpCode(200)
   activate(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
     return this.members.setActive(auth.center!, auth.userId, id, true);
+  }
+
+  @Roles('OWNER')
+  @Patch(':id')
+  update(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateMemberDto) {
+    return this.members.update(auth.center!, auth.userId, id, dto);
+  }
+
+  @Roles('OWNER')
+  @Throttle(AUTH_THROTTLE)
+  @Post(':id/reset-password')
+  @HttpCode(200)
+  resetPassword(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.members.resetPassword(auth.center!, auth.userId, id);
   }
 }

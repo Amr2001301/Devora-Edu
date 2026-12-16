@@ -49,6 +49,8 @@ export const Errors = {
   memberAlreadyExists: make('MEMBER_ALREADY_EXISTS', HttpStatus.CONFLICT),
   cannotDisableSelf: make('CANNOT_DISABLE_SELF', HttpStatus.BAD_REQUEST),
   lastOwner: make('LAST_OWNER', HttpStatus.BAD_REQUEST),
+  cannotChangeOwnRoles: make('CANNOT_CHANGE_OWN_ROLES', HttpStatus.BAD_REQUEST),
+  memberInOtherCenter: make('MEMBER_IN_OTHER_CENTER', HttpStatus.CONFLICT),
 
   planLimitReached: make('PLAN_LIMIT_REACHED', HttpStatus.FORBIDDEN),
   nameTaken: make('NAME_TAKEN', HttpStatus.CONFLICT),

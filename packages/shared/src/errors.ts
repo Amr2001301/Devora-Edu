@@ -34,6 +34,8 @@ export const ERROR_CODES = [
   'MEMBER_ALREADY_EXISTS',
   'CANNOT_DISABLE_SELF',
   'LAST_OWNER',
+  'CANNOT_CHANGE_OWN_ROLES',
+  'MEMBER_IN_OTHER_CENTER',
   // center / branches / rooms
   'PLAN_LIMIT_REACHED',
   'NAME_TAKEN',

@@ -62,7 +62,7 @@ describe('architecture rules', () => {
       'common/auth/auth.guard.ts',
       'modules/auth/auth.service.ts',
       'modules/platform/platform.service.ts',
-      'modules/members/members.service.ts', // global User lookup/creation by email/phone
+      'modules/members/members.service.ts', // global User lookup/creation; reset only for users of this center alone
       'modules/centers/centers.service.ts', // read the guard-verified Center row
     ]);
     const users = files.filter((f) => /withoutTenant\(/.test(read(f))).map(rel);
