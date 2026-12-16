@@ -346,6 +346,122 @@ test.describe('signed in', () => {
     await expectSignInRefused(browser, email, first);
   });
 
+  test('groups: create with a live clash check, enroll from both sides, pause — and a teacher sees it read-only', async ({ page, browser }) => {
+    const G = ar.group, GS = ar.groups, SD = ar.student;
+    /** Same-origin call through the BFF, as the signed-in owner. */
+    const bff = <T,>(path: string, method = 'GET', body?: unknown) => page.evaluate(async ({ path, method, body }) => {
+      const res = await fetch(`/api/v1/${path}`, { method, headers: { 'Content-Type': 'application/json', 'X-Devora-Request': '1' }, body: body ? JSON.stringify(body) : undefined });
+      return { status: res.status, data: await res.json().catch(() => null) };
+    }, { path, method, body }) as Promise<{ status: number; data: T }>;
+
+    const branches = await bff<{ id: string; name: string }[]>('branches');
+    const main = branches.data.find((b) => b.name === 'الفرع الرئيسي')!;
+    expect((await bff('rooms', 'POST', { branchId: main.id, name: 'قاعة المجموعات', capacity: 20 })).status).toBe(201);
+    const teacherEmail = `teacher-${run}@center.test`;
+    const teacher = await bff<{ temporaryPassword: string }>('members', 'POST', { name: 'سامح جرجس', email: teacherEmail, roles: ['TEACHER'], allBranches: true });
+    expect(teacher.status).toBe(201);
+
+    await page.getByRole('link', { name: ar.nav.groups }).first().click();
+    await expect(page).toHaveURL(/\/groups$/);
+    await expect(page.getByText(GS.emptyTitle)).toBeVisible();
+
+    // First group.
+    await page.getByRole('link', { name: GS.new }).first().click();
+    await expect(page).toHaveURL(/\/groups\/new$/);
+    await page.getByLabel(/^المادة/).fill('فيزياء');
+    await page.getByLabel(/^المرحلة/).selectOption('SECONDARY_3');
+    await page.getByLabel(/^المدرس/).selectOption({ label: 'سامح جرجس' });
+    await page.getByLabel(/^اليوم/).selectOption({ label: 'السبت' });
+    await page.getByLabel(/^من/).fill('16:00');
+    await page.getByLabel(/^لحد/).fill('17:30');
+    await page.getByLabel(/^القاعة/).selectOption({ label: 'قاعة المجموعات (20)' });
+    await page.getByLabel(/^اسم المجموعة/).fill('فيزياء 3ث — السبت 4م');
+    await page.getByLabel(/^أقصى عدد طلاب/).fill('2');
+    await page.getByRole('button', { name: G.save }).click();
+    await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'فيزياء 3ث — السبت 4م' })).toBeVisible();
+    const firstUrl = page.url();
+
+    // Second group: same room and time is caught while typing, a free time saves.
+    await page.goto('/groups/new');
+    await page.getByLabel(/^المادة/).fill('كيمياء');
+    await page.getByLabel(/^المرحلة/).selectOption('PREP_2');
+    await page.getByLabel(/^المدرس/).selectOption({ label: 'سامح جرجس' });
+    await page.getByLabel(/^اليوم/).selectOption({ label: 'السبت' });
+    await page.getByLabel(/^من/).fill('17:00');
+    await page.getByLabel(/^لحد/).fill('18:00');
+    await page.getByLabel(/^القاعة/).selectOption({ label: 'قاعة المجموعات (20)' });
+    await expect(page.getByText(/قاعة المجموعات محجوزة لـ"فيزياء 3ث — السبت 4م"/)).toBeVisible();
+    await page.getByLabel(/^من/).fill('18:00');
+    await page.getByLabel(/^لحد/).fill('19:00');
+    await expect(page.getByText(/^القاعة والمدرس فاضيين ·/)).toBeVisible();
+    await page.getByLabel(/^اسم المجموعة/).fill('كيمياء 2ع — السبت 6م');
+    await page.getByLabel(/^أقصى عدد طلاب/).fill('10');
+    await page.getByRole('button', { name: G.save }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'كيمياء 2ع — السبت 6م' })).toBeVisible();
+    const secondUrl = page.url();
+
+    // Enroll from the group page.
+    await page.goto(firstUrl);
+    await page.getByRole('button', { name: G.addStudent }).click();
+    const add = page.getByRole('dialog', { name: format(G.addStudentTitle, { name: 'فيزياء 3ث — السبت 4م' }) });
+    await add.getByRole('searchbox').fill('سلمي');
+    await add.getByRole('button', { name: `${G.add} سلمى محمود عبد العزيز` }).click();
+    await expect(page.getByText(format(G.enrolled, { name: 'سلمى محمود عبد العزيز' }))).toBeVisible();
+
+    // The student's profile lists it; join the other group from there and leave the first.
+    await page.getByRole('link', { name: 'سلمى محمود عبد العزيز' }).click();
+    await expect(page).toHaveURL(/\/students\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole('link', { name: 'فيزياء 3ث — السبت 4م', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: SD.joinGroup }).click();
+    const join = page.getByRole('dialog', { name: format(SD.joinTitle, { name: 'سلمى محمود عبد العزيز' }) });
+    await join.getByRole('button', { name: `${SD.join} كيمياء 2ع — السبت 6م` }).click();
+    await expect(page.getByText(format(SD.joinedGroup, { name: 'كيمياء 2ع — السبت 6م' }))).toBeVisible();
+    await page.getByRole('button', { name: format(SD.leaveGroup, { name: 'فيزياء 3ث — السبت 4م' }) }).click();
+    await page.getByRole('dialog', { name: format(SD.leaveTitle, { name: 'فيزياء 3ث — السبت 4م' }) }).getByRole('button', { name: G.removeConfirm }).click();
+    await expect(page.getByText(format(SD.leftGroup, { name: 'فيزياء 3ث — السبت 4م' }))).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('link', { name: 'كيمياء 2ع — السبت 6م', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'فيزياء 3ث — السبت 4م', exact: true })).toHaveCount(0);
+
+    // Pause the second group: it moves to the paused tab.
+    await page.goto(secondUrl);
+    await page.getByRole('button', { name: G.deactivate }).click();
+    await page.getByRole('dialog', { name: format(G.deactivateTitle, { name: 'كيمياء 2ع — السبت 6م' }) }).getByRole('button', { name: G.deactivate }).click();
+    await expect(page.getByText(format(G.deactivated, { name: 'كيمياء 2ع — السبت 6م' }))).toBeVisible();
+    await page.goto('/groups');
+    await page.getByRole('tab', { name: new RegExp(GS.tabInactive) }).click();
+    await expect(page.getByRole('link', { name: /كيمياء 2ع — السبت 6م/ })).toBeVisible();
+
+    // The weekly schedule shows the active group.
+    await page.goto('/groups/schedule');
+    await expect(page.getByRole('heading', { level: 1, name: ar.schedule.title })).toBeVisible();
+    await expect(page.getByRole('link', { name: /فيزياء 3ث — السبت 4م/ }).first()).toBeAttached();
+
+    // The teacher: first sign-in, then their groups read-only (no create, no edit, no add).
+    const ctx = await browser.newContext();
+    const tp = await ctx.newPage();
+    await tp.goto('/login?next=/groups');
+    await tp.getByLabel(A.identifier).fill(teacherEmail);
+    await tp.getByRole('textbox', { name: A.password, exact: true }).fill(teacher.data.temporaryPassword);
+    await tp.getByRole('button', { name: A.signIn }).click();
+    const teacherPassword = `TeacherPass${run}9`;
+    await tp.getByRole('textbox', { name: A.currentPassword, exact: true }).fill(teacher.data.temporaryPassword);
+    await tp.getByRole('textbox', { name: A.newPassword, exact: true }).fill(teacherPassword);
+    await tp.getByRole('textbox', { name: A.confirmPassword, exact: true }).fill(teacherPassword);
+    await tp.getByRole('button', { name: A.changeSubmit }).click();
+    await expect(tp).toHaveURL(/\/groups$/);
+    await expect(tp.getByRole('link', { name: GS.new })).toHaveCount(0);
+    await tp.getByRole('link', { name: /فيزياء 3ث — السبت 4م/ }).click();
+    await expect(tp.getByText(G.teacherView)).toBeVisible();
+    await expect(tp.getByRole('button', { name: G.addStudent })).toHaveCount(0);
+    await expect(tp.getByRole('link', { name: G.edit })).toHaveCount(0);
+    // Writes are refused by the API itself, not only hidden.
+    const refused = await tp.evaluate(async (url) => (await fetch(`/api/v1/groups/${url.split('/').pop()}/deactivate`, { method: 'POST', headers: { 'X-Devora-Request': '1' } })).status, firstUrl);
+    expect(refused).toBe(403);
+    await ctx.close();
+  });
+
   test('the BFF refuses cross-site and non-allow-listed calls', async ({ page, request }) => {
     // Same browser session, but without the custom header → refused (CSRF).
     const noHeader = await page.evaluate(() => fetch('/api/v1/branches', { method: 'POST', body: '{"name":"x y"}' }).then((r) => r.status));

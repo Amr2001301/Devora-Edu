@@ -8,6 +8,9 @@ import type { StudentDetail } from '@/components/students/types';
 import { Button, Card, EmptyState, Skeleton, buttonClass } from '@/components/ui';
 import { StudentsGate, useStudentBranches } from '../students-access';
 import { STUDENT_ROUTES, fetchStudent, profileActions } from '../students-api';
+import { GROUP_ROUTES, studentGroupActions } from '../../groups/groups-api';
+
+const ROUTES = { ...STUDENT_ROUTES, group: GROUP_ROUTES.detail };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -19,7 +22,7 @@ export function StudentProfileClient({ id }: { id: string }) {
   const [state, setState] = useState<{ kind: 'loading' } | { kind: 'notfound' } | { kind: 'error' } | { kind: 'ready'; student: StudentDetail }>(
     valid ? { kind: 'loading' } : { kind: 'notfound' },
   );
-  const actions = useMemo(() => profileActions(id), [id]);
+  const actions = useMemo(() => ({ ...profileActions(id), groups: studentGroupActions(id) }), [id]);
 
   const load = useCallback(async () => {
     if (!valid) return;
@@ -39,7 +42,7 @@ export function StudentProfileClient({ id }: { id: string }) {
           <div className="grid gap-6 lg:grid-cols-12"><Skeleton className="h-64 rounded-2xl lg:col-span-8" /><Skeleton className="h-64 rounded-2xl lg:col-span-4" /></div>
         </div>
       ) : state.kind === 'ready' ? (
-        <StudentProfile key={state.student.id} student={state.student} branches={branches} actions={actions} routes={STUDENT_ROUTES}
+        <StudentProfile key={state.student.id} student={state.student} branches={branches} actions={actions} routes={ROUTES}
           onChange={(student) => setState({ kind: 'ready', student })} />
       ) : (
         <Card padded={false}>

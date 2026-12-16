@@ -14,6 +14,8 @@ const apiEnv = {
   CORS_ORIGINS: FULLSTACK.web,
   JWT_ACCESS_SECRET: randomBytes(32).toString('hex'),
   TOTP_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
+  // Every test signs in from the same address; the limiter itself is covered by the API's rate-limit e2e test.
+  AUTH_RATE_LIMIT_PER_MINUTE: '60',
 };
 
 const skipBuild = process.env.FULLSTACK_SKIP_BUILD === '1';

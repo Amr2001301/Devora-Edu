@@ -14,6 +14,8 @@ describe('BFF rules', () => {
       [['students']], [['students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']], [['students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'deactivate']], [['students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'activate']],
       [['students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'guardians']], [['students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'guardians', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']],
       [['guardians', 'lookup']], [['guardians', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']],
+      [['groups']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'activate']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'deactivate']],
+      [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'students']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']],
     ])('allows %j', (seg) => expect(isProxyAllowed(seg)).toBe(true));
 
     it.each([
@@ -21,6 +23,7 @@ describe('BFF rules', () => {
       [['branches', '..', 'platform']], [['rooms', 'x;y']], [['branches', 'not-a-uuid']], [[]], [['center', '']],
       [['health']], [['rooms%2F..']], [['members', 'reset-password']], [['members', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'promote']],
       [['students', 'export']], [['students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'delete']], [['students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'guardians', 'x']],
+      [['groups', 'export']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'delete']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'students', 'x']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'slots']],
       [['guardians']], [['guardians', 'lookup', 'all']], [['guardians', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'students']],
     ])('refuses %j', (seg) => expect(isProxyAllowed(seg)).toBe(false));
   });
