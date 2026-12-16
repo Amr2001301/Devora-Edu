@@ -52,6 +52,9 @@ export const ERROR_CODES = [
   'GROUP_INACTIVE',
   'STUDENT_INACTIVE',
   'ALREADY_ENROLLED',
+  // attendance
+  'NOT_IN_GROUP',
+  'ATTENDANCE_LOCKED',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

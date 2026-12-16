@@ -6,3 +6,5 @@ process.env.TOTP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 // High limits so the suite itself is not throttled; rate limiting has its own test file.
 process.env.RATE_LIMIT_PER_MINUTE ??= '100000';
 process.env.AUTH_RATE_LIMIT_PER_MINUTE ??= '100000';
+// Jobs never tick on their own in tests: the suite calls the work directly at a chosen time.
+process.env.JOBS_ENABLED ??= 'false';

@@ -44,4 +44,6 @@ export const errorsAr: Record<ErrorCode, string> = {
   GROUP_INACTIVE: 'المجموعة دي متوقفة.',
   STUDENT_INACTIVE: 'الطالب ده منقطع. رجّعه منتظم الأول.',
   ALREADY_ENROLLED: 'الطالب ده موجود في المجموعة بالفعل.',
+  NOT_IN_GROUP: 'الطالب ده مش مسجّل في المجموعة دي. تقدر تسجّله حضور ضيف.',
+  ATTENDANCE_LOCKED: 'حضور اليوم ده اتقفل. التعديل بيبقى في نفس اليوم، وصاحب السنتر بس يقدر يعدّل لحد 30 يوم فاتوا.',
 };

@@ -17,6 +17,8 @@ import { BranchesModule } from './modules/branches/branches.module';
 import { RoomsModule } from './modules/rooms/rooms.module';
 import { StudentsModule } from './modules/students/students.module';
 import { GroupsModule } from './modules/groups/groups.module';
+import { AttendanceModule } from './modules/attendance/attendance.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PlatformModule } from './modules/platform/platform.module';
 import { HealthController } from './modules/health/health.controller';
 
@@ -40,6 +42,8 @@ import { HealthController } from './modules/health/health.controller';
     RoomsModule,
     StudentsModule,
     GroupsModule,
+    NotificationsModule,
+    AttendanceModule,
     PlatformModule,
   ],
   controllers: [HealthController],

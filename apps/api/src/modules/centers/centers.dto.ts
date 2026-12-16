@@ -1,4 +1,5 @@
-import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { ABSENCE_DELAY_MAX } from '@devora/shared';
 import { NumeralSystem } from '@prisma/client';
 
 export class UpdateCenterDto {
@@ -11,4 +12,8 @@ export class UpdateCenterDto {
   /** Decision #12: Western digits by default; a center may switch to Arabic-Indic. */
   @IsOptional() @IsIn(Object.values(NumeralSystem))
   numeralSystem?: NumeralSystem;
+
+  /** Minutes before an absence notice goes to the guardian (0 = right away). */
+  @IsOptional() @IsInt() @Min(0) @Max(ABSENCE_DELAY_MAX)
+  absenceNoticeDelayMin?: number;
 }

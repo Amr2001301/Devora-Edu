@@ -67,6 +67,8 @@ export const Errors = {
   groupInactive: make('GROUP_INACTIVE', HttpStatus.BAD_REQUEST),
   studentInactive: make('STUDENT_INACTIVE', HttpStatus.BAD_REQUEST),
   alreadyEnrolled: make('ALREADY_ENROLLED', HttpStatus.CONFLICT),
+  notInGroup: make('NOT_IN_GROUP', HttpStatus.CONFLICT),
+  attendanceLocked: make('ATTENDANCE_LOCKED', HttpStatus.CONFLICT),
 } as const;
 
 /** true for a Prisma unique-constraint violation (P2002), e.g. a concurrent duplicate name. */

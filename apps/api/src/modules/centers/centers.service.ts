@@ -6,7 +6,7 @@ import { AuditService } from '../../common/audit/audit.service';
 import { normalizeName } from '../../common/errors/errors';
 import type { UpdateCenterDto } from './centers.dto';
 
-const centerSelect = { id: true, name: true, slug: true, timezone: true, defaultLocale: true, numeralSystem: true, plan: true } as const;
+const centerSelect = { id: true, name: true, slug: true, timezone: true, defaultLocale: true, numeralSystem: true, plan: true, absenceNoticeDelayMin: true } as const;
 
 @Injectable()
 export class CentersService {
@@ -45,6 +45,7 @@ export class CentersService {
             ...(dto.name !== undefined ? { name: normalizeName(dto.name) } : {}),
             ...(dto.defaultLocale !== undefined ? { defaultLocale: dto.defaultLocale } : {}),
             ...(dto.numeralSystem !== undefined ? { numeralSystem: dto.numeralSystem } : {}),
+            ...(dto.absenceNoticeDelayMin !== undefined ? { absenceNoticeDelayMin: dto.absenceNoticeDelayMin } : {}),
           },
           select: centerSelect,
         }),

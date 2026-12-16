@@ -43,4 +43,6 @@ export const errorsEn: Record<ErrorCode, string> = {
   GROUP_INACTIVE: 'This group is paused.',
   STUDENT_INACTIVE: 'This student has dropped out. Reactivate them first.',
   ALREADY_ENROLLED: 'This student is already in the group.',
+  NOT_IN_GROUP: 'This student is not in this group. You can record them as a guest.',
+  ATTENDANCE_LOCKED: 'Attendance for this day is closed. Changes are allowed the same day; only the owner can correct up to 30 days back.',
 };

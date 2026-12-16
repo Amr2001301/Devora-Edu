@@ -83,19 +83,21 @@ model Session {
 
 /// A tenant. An independent teacher is a center with one teacher and one branch.
 model Center {
-  id            String        @id @default(uuid()) @db.Uuid
-  name          String
-  slug          String        @unique
-  timezone      String        @default("Africa/Cairo")
-  defaultLocale String        @default("ar")
-  numeralSystem NumeralSystem @default(LATIN)
-  active        Boolean       @default(true)
+  id                    String        @id @default(uuid()) @db.Uuid
+  name                  String
+  slug                  String        @unique
+  timezone              String        @default("Africa/Cairo")
+  defaultLocale         String        @default("ar")
+  numeralSystem         NumeralSystem @default(LATIN)
+  active                Boolean       @default(true)
   /// Subscription plan key (limits checked inside write transactions).
-  plan          String        @default("trial")
+  plan                  String        @default("trial")
   /// Last student code handed out. Incremented atomically (row lock) on each new student.
-  studentSeq    Int           @default(1000)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  studentSeq            Int           @default(1000)
+  /// Minutes between marking a student absent and notifying the guardian (time to correct a mistake).
+  absenceNoticeDelayMin Int           @default(15)
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
 
   branches           Branch[]
   memberships        Membership[]
@@ -108,6 +110,9 @@ model Center {
   groups             Group[]
   groupSlots         GroupSlot[]
   enrollments        Enrollment[]
+  classSessions      ClassSession[]
+  attendance         Attendance[]
+  notifications      Notification[]
 }
 
 // ─── Tenant models (centerId required, listed in TENANT_MODELS) ──
@@ -150,7 +155,8 @@ model Room {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  slots GroupSlot[]
+  slots    GroupSlot[]
+  sessions ClassSession[]
 
   @@unique([centerId, id])
   @@unique([branchId, name])
@@ -222,8 +228,10 @@ model Student {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  guardians   StudentGuardian[]
-  enrollments Enrollment[]
+  guardians     StudentGuardian[]
+  enrollments   Enrollment[]
+  attendance    Attendance[]
+  notifications Notification[]
 
   @@unique([centerId, id])
   @@unique([centerId, code])
@@ -245,7 +253,8 @@ model Guardian {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  students StudentGuardian[]
+  students      StudentGuardian[]
+  notifications Notification[]
 
   @@unique([centerId, id])
   @@unique([centerId, phone])
@@ -293,6 +302,7 @@ model Group {
 
   slots       GroupSlot[]
   enrollments Enrollment[]
+  sessions    ClassSession[]
 
   @@unique([centerId, id])
   @@unique([branchId, name])
@@ -355,4 +365,95 @@ model AuditLog {
 
   @@index([centerId, entity, entityId])
   @@index([centerId, createdAt])
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  CANCELLED
+}
+
+/// One held meeting of a group (a weekly slot on a given day). Created when attendance is first saved.
+model ClassSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  centerId  String   @db.Uuid
+  center    Center   @relation(fields: [centerId], references: [id])
+  groupId   String   @db.Uuid
+  group     Group    @relation(fields: [centerId, groupId], references: [centerId, id])
+  /// Calendar day in the center's time zone.
+  date      DateTime @db.Date
+  startMin  Int
+  endMin    Int
+  roomId    String   @db.Uuid
+  room      Room     @relation(fields: [centerId, roomId], references: [centerId, id])
+  /// User who first saved attendance for it.
+  takenById String   @db.Uuid
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  attendance Attendance[]
+
+  @@unique([centerId, id])
+  @@unique([groupId, date, startMin])
+  @@index([centerId, date])
+}
+
+/// A student's status in one session. `guest` = attended without being enrolled in the group.
+model Attendance {
+  id         String           @id @default(uuid()) @db.Uuid
+  centerId   String           @db.Uuid
+  center     Center           @relation(fields: [centerId], references: [id])
+  sessionId  String           @db.Uuid
+  session    ClassSession     @relation(fields: [centerId, sessionId], references: [centerId, id])
+  studentId  String           @db.Uuid
+  student    Student          @relation(fields: [centerId, studentId], references: [centerId, id])
+  status     AttendanceStatus
+  guest      Boolean          @default(false)
+  markedById String           @db.Uuid
+  markedAt   DateTime         @default(now())
+  createdAt  DateTime         @default(now())
+
+  notifications Notification[]
+
+  @@unique([centerId, id])
+  @@unique([sessionId, studentId])
+  @@index([centerId, studentId])
+}
+
+/// Outbox of messages to guardians (absence notices for now). Sent by a scheduled job through a NotificationChannel.
+model Notification {
+  id           String             @id @default(uuid()) @db.Uuid
+  centerId     String             @db.Uuid
+  center       Center             @relation(fields: [centerId], references: [id])
+  /// ABSENCE for now.
+  kind         String
+  studentId    String             @db.Uuid
+  student      Student            @relation(fields: [centerId, studentId], references: [centerId, id])
+  /// Recipient, chosen when sending (the student's main contact).
+  guardianId   String?            @db.Uuid
+  guardian     Guardian?          @relation(fields: [centerId, guardianId], references: [centerId, id])
+  attendanceId String?            @db.Uuid
+  attendance   Attendance?        @relation(fields: [centerId, attendanceId], references: [centerId, id])
+  channel      String?
+  status       NotificationStatus @default(PENDING)
+  sendAfter    DateTime
+  title        String?
+  body         String?
+  attempts     Int                @default(0)
+  lastError    String?
+  sentAt       DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@unique([attendanceId, kind])
+  @@index([centerId, status, sendAfter])
+  @@index([centerId, studentId])
 }

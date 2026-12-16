@@ -28,9 +28,18 @@ export interface AppEnv {
   LOGIN_LOCK_MINUTES: number;
   RATE_LIMIT_PER_MINUTE: number;
   AUTH_RATE_LIMIT_PER_MINUTE: number;
+  /** Periodic jobs (absence notices). Off in tests, which run the work directly. */
+  JOBS_ENABLED: boolean;
+  /** Delivery channel for guardian notifications. Only `mock` exists until real push keys are provided. */
+  NOTIFICATION_CHANNEL: 'mock';
 }
 
 let cached: AppEnv | undefined;
+
+function channel(v: string | undefined): 'mock' {
+  if (!v || v === 'mock') return 'mock';
+  throw new Error(`NOTIFICATION_CHANNEL=${v} is not available (only "mock" until real push credentials are configured)`);
+}
 
 export function loadEnv(): AppEnv {
   if (cached) return cached;
@@ -51,6 +60,8 @@ export function loadEnv(): AppEnv {
     LOGIN_LOCK_MINUTES: int('LOGIN_LOCK_MINUTES', 15),
     RATE_LIMIT_PER_MINUTE: int('RATE_LIMIT_PER_MINUTE', 120),
     AUTH_RATE_LIMIT_PER_MINUTE: int('AUTH_RATE_LIMIT_PER_MINUTE', 10),
+    JOBS_ENABLED: (process.env.JOBS_ENABLED ?? 'true') !== 'false',
+    NOTIFICATION_CHANNEL: channel(process.env.NOTIFICATION_CHANNEL),
   };
   return cached;
 }

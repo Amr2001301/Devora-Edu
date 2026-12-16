@@ -6,3 +6,4 @@ export * from './plans';
 export * from './grades';
 export * from './search';
 export * from './schedule';
+export * from './attendance';
