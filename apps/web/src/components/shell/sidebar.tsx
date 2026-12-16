@@ -19,7 +19,7 @@ export function SidebarNav({ role, compact, onNavigate }: { role: CenterRole; co
     <nav aria-label={t.nav.menu} className="flex flex-col gap-6">
       {NAV_GROUPS.map((group) => {
         const items = group.items
-          .filter((i) => i.roles.includes(role) && (mode === 'prototype' || i.appHref))
+          .filter((i) => (mode === 'prototype' ? i.roles.includes(role) : !!i.appHref && (i.appRoles ?? i.roles).includes(role)))
           .map((i) => (mode === 'app' ? { ...i, href: i.appHref! } : i));
         if (!items.length) return null;
         return (

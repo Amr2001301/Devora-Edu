@@ -56,7 +56,20 @@ export function NewStudentForm({ branches, defaultBranchId, actions, routes }: {
 
   const patch = (key: number, p: Partial<GuardianDraft>) => setGuardians((l) => l.map((g) => (g.key === key ? { ...g, ...p } : g)));
 
-  function validate(): Errors {
+  /** Save can come before the debounced guardian lookup answers: finish those lookups first. */
+  async function settleMatches(): Promise<typeof matches> {
+    const found = { ...matches };
+    await Promise.all(guardians.map(async (g) => {
+      const p = normalizeEgMobile(g.phone);
+      if (!p || found[g.key] !== undefined) return;
+      const r = await actions.lookupGuardian(p);
+      found[g.key] = r.ok ? r.data : null;
+    }));
+    setMatches(found);
+    return found;
+  }
+
+  function validate(matches: Record<number, GuardianMatch | null | undefined>): Errors {
     const e: Errors = {};
     if (name.trim().split(/\s+/).filter(Boolean).length < 2) e.name = t.student.nameRequired;
     if (!grade) e.grade = t.student.gradeRequired;
@@ -74,7 +87,11 @@ export function NewStudentForm({ branches, defaultBranchId, actions, routes }: {
   }
 
   async function submit(allowDuplicate = false) {
-    const e = validate();
+    if (busy) return;
+    setBusy(true);
+    const settled = await settleMatches();
+    setBusy(false);
+    const e = validate(settled);
     setErrors(e);
     if (Object.values(e).some(Boolean)) { setFocusTick((n) => n + 1); return; }
     const input: NewStudentInput = {
@@ -85,7 +102,7 @@ export function NewStudentForm({ branches, defaultBranchId, actions, routes }: {
       ...(school.trim() ? { school: school.trim() } : {}),
       ...(notes.trim() ? { notes: notes.trim() } : {}),
       guardians: guardians.map((g) => ({
-        name: matches[g.key]?.name ?? g.name.trim(),
+        name: settled[g.key]?.name ?? g.name.trim(),
         phone: normalizeEgMobile(g.phone)!,
         relation: g.relation,
         primary: g.key === primaryKey,

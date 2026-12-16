@@ -270,6 +270,18 @@ test('new student: a known guardian number links the sibling; a twin warns befor
   await expect(page).toHaveURL(/\/dev\/screens\/students\/s1$/);
 });
 
+test('new student: saving right after typing a known guardian number waits for the lookup', async ({ page }) => {
+  await page.goto('/dev/screens/students/s1');
+  const phone = (await page.getByRole('listitem').filter({ hasText: 'التواصل الأساسي' }).locator('bdi').innerText()).trim();
+  await page.goto('/dev/screens/students/new');
+  await page.getByLabel('اسم الطالب بالكامل').fill('جنى سامح الشريف');
+  await page.getByLabel('المرحلة').selectOption('PREP_1');
+  await page.getByText('ولي الأمر وافق على تسجيل بيانات الطالب في السنتر').click();
+  await page.getByLabel('موبايل ولي الأمر').fill(phone);
+  await page.keyboard.press('Control+Enter'); // before the debounced lookup answers
+  await expect(page.getByRole('status').filter({ hasText: 'اتسجّل جنى سامح الشريف' })).toBeVisible();
+});
+
 test('student profile: guardians (add, main contact, remove), edit details, drop out and back', async ({ page }) => {
   await page.goto('/dev/screens/students/s1');
   const name = (await page.getByRole('heading', { level: 1 }).innerText()).trim();

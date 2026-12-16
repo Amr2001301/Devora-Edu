@@ -183,6 +183,97 @@ test.describe('signed in', () => {
     await expect(page.getByText(err('LAST_ACTIVE_BRANCH'))).toBeVisible();
   });
 
+  test('students: register, sibling by guardian phone, twin warning, profile edits — all on the real API', async ({ page }) => {
+    const ST = ar.students, SD = ar.student;
+    await page.getByRole('link', { name: ar.nav.students }).first().click();
+    await expect(page).toHaveURL(/\/students$/);
+    await expect(page.getByText(ST.emptyTitle)).toBeVisible();
+
+    // First student with a new guardian.
+    await page.goto('/students/new');
+    await page.getByLabel('اسم الطالب بالكامل').fill('يوسف محمود عبد العزيز');
+    await page.getByLabel('المرحلة').selectOption('SECONDARY_3');
+    await page.getByLabel('موبايل ولي الأمر').fill('01011112222');
+    await page.getByLabel('اسم ولي الأمر').fill('محمود عبد العزيز');
+    await page.getByText('ولي الأمر وافق على تسجيل بيانات الطالب في السنتر').click();
+    await page.getByRole('button', { name: 'حفظ الطالب' }).click();
+    const saved = page.getByRole('status').filter({ hasText: format(SD.savedTitle, { name: 'يوسف محمود عبد العزيز' }) });
+    await expect(saved.locator('bdi')).toHaveText('1001');
+
+    // Sibling: the same guardian number is found on the server and linked, not duplicated.
+    await page.getByRole('button', { name: SD.another }).click();
+    await page.getByLabel('اسم الطالب بالكامل').fill('سلمى محمود عبد العزيز');
+    await page.getByLabel('المرحلة').selectOption('PREP_2');
+    await page.getByLabel('موبايل ولي الأمر').fill('01011112222');
+    await expect(page.getByRole('status').filter({ hasText: 'ولي أمر مسجّل' })).toContainText('يوسف محمود عبد العزيز');
+    await page.getByText('ولي الأمر وافق على تسجيل بيانات الطالب في السنتر').click();
+    await page.getByRole('button', { name: 'حفظ الطالب' }).click();
+    await expect(page.getByRole('status').filter({ hasText: format(SD.savedTitle, { name: 'سلمى محمود عبد العزيز' }) }).locator('bdi')).toHaveText('1002');
+
+    // Twin (same name + same guardian phone): the API warns before saving.
+    await page.getByRole('button', { name: SD.another }).click();
+    await page.getByLabel('اسم الطالب بالكامل').fill('يوسف  محمود عبد العزيز');
+    await page.getByLabel('المرحلة').selectOption('SECONDARY_3');
+    await page.getByLabel('موبايل ولي الأمر').fill('01011112222');
+    await page.getByText('ولي الأمر وافق على تسجيل بيانات الطالب في السنتر').click();
+    await page.getByRole('button', { name: 'حفظ الطالب' }).click();
+    const dup = page.getByRole('dialog', { name: SD.dupTitle });
+    await expect(dup.getByText('يوسف محمود عبد العزيز')).toBeVisible();
+    await dup.getByRole('link', { name: 'افتح ملفه' }).click();
+    await expect(page).toHaveURL(/\/students\/[0-9a-f-]{36}$/);
+
+    // Profile: siblings, add + edit + remove a guardian, edit details, drop out and back.
+    await expect(page.getByRole('heading', { level: 1, name: 'يوسف محمود عبد العزيز' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /سلمى محمود عبد العزيز/ })).toBeVisible();
+    await page.getByRole('button', { name: 'ولي أمر', exact: true }).click();
+    const add = page.getByRole('dialog', { name: 'إضافة ولي أمر لـيوسف محمود عبد العزيز' });
+    await add.getByLabel('موبايل ولي الأمر').fill('01233334444');
+    await add.getByLabel('اسم ولي الأمر').fill('هدى السيد');
+    await add.getByRole('button', { name: C.save }).click();
+    await expect(page.getByText(format(SD.guardianAdded, { name: 'هدى السيد' }))).toBeVisible();
+
+    await page.getByRole('button', { name: format(SD.editGuardian, { name: 'هدى السيد' }) }).click();
+    const editG = page.getByRole('dialog', { name: format(SD.editGuardianTitle, { name: 'هدى السيد' }) });
+    await editG.getByLabel('اسم ولي الأمر').fill('هدى السيد أحمد');
+    await editG.getByRole('button', { name: C.save }).click();
+    await expect(page.getByText(format(SD.guardianSaved, { name: 'هدى السيد أحمد' }))).toBeVisible();
+
+    await page.getByRole('button', { name: format(SD.setPrimary, { name: 'هدى السيد أحمد' }) }).click();
+    await expect(page.getByRole('listitem').filter({ hasText: 'هدى السيد أحمد' })).toContainText('التواصل الأساسي');
+    await page.getByRole('button', { name: 'شيل هدى السيد أحمد من أولياء الأمور' }).click();
+    await page.getByRole('dialog', { name: 'شيل هدى السيد أحمد؟' }).getByRole('button', { name: 'شيله' }).click();
+    await expect(page.getByText(format(SD.guardianRemoved, { name: 'هدى السيد أحمد' }))).toBeVisible();
+    await expect(page.getByRole('listitem').filter({ hasText: 'محمود عبد العزيز' }).filter({ hasText: 'التواصل الأساسي' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'تعديل البيانات' }).click();
+    const edit = page.getByRole('dialog', { name: 'تعديل بيانات يوسف محمود عبد العزيز' });
+    await edit.getByLabel('المدرسة').fill('مدرسة الأورمان');
+    await edit.getByRole('button', { name: C.save }).click();
+    await expect(page.getByText('اتحفظت التعديلات')).toBeVisible();
+
+    await page.getByRole('button', { name: 'إيقاف الطالب' }).click();
+    await page.getByRole('dialog', { name: 'إيقاف يوسف محمود عبد العزيز؟' }).getByRole('button', { name: 'إيقاف الطالب' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'الطالب ده منقطع' })).toBeVisible();
+
+    // Persisted: reload the profile, then the list counts and the forgiving search.
+    await page.reload();
+    await expect(page.getByText('مدرسة الأورمان')).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'الطالب ده منقطع' })).toBeVisible();
+    await page.getByRole('button', { name: 'إعادة تفعيل' }).click();
+    await expect(page.getByText('رجع يوسف محمود عبد العزيز منتظم')).toBeVisible();
+
+    await page.goto('/students');
+    const table = page.getByRole('table', { name: ST.title });
+    await expect(table.getByRole('row')).toHaveCount(3);
+    await page.getByRole('searchbox', { name: 'ابحث بالاسم أو الكود أو الموبايل' }).fill('سلمي');
+    await expect(table.getByRole('row')).toHaveCount(2);
+    await expect(table.getByRole('row').nth(1)).toContainText('سلمى محمود عبد العزيز');
+
+    // Unknown ids show "not found" (no data from another center can appear here).
+    await page.goto('/students/00000000-0000-4000-8000-000000000000');
+    await expect(page.getByText(SD.notFoundTitle)).toBeVisible();
+  });
+
   test('general: renaming the center updates the shell; sign out ends the session', async ({ page }) => {
     await page.goto('/settings?tab=general');
     const name = page.getByLabel(S.centerName);
@@ -259,6 +350,9 @@ test.describe('signed in', () => {
     // Same browser session, but without the custom header → refused (CSRF).
     const noHeader = await page.evaluate(() => fetch('/api/v1/branches', { method: 'POST', body: '{"name":"x y"}' }).then((r) => r.status));
     expect(noHeader).toBe(403);
+    const deleteNoHeader = await page.evaluate(() =>
+      fetch('/api/v1/students/00000000-0000-4000-8000-000000000000/guardians/00000000-0000-4000-8000-000000000001', { method: 'DELETE' }).then((r) => r.status));
+    expect(deleteNoHeader).toBe(403);
     // A foreign Origin is refused even with the header.
     const cookies = (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join('; ');
     const foreign = await request.post('/api/v1/branches', {
