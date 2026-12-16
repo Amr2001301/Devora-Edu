@@ -15,6 +15,7 @@ import { MembersModule } from './modules/members/members.module';
 import { CentersModule } from './modules/centers/centers.module';
 import { BranchesModule } from './modules/branches/branches.module';
 import { RoomsModule } from './modules/rooms/rooms.module';
+import { StudentsModule } from './modules/students/students.module';
 import { PlatformModule } from './modules/platform/platform.module';
 import { HealthController } from './modules/health/health.controller';
 
@@ -36,6 +37,7 @@ import { HealthController } from './modules/health/health.controller';
     CentersModule,
     BranchesModule,
     RoomsModule,
+    StudentsModule,
     PlatformModule,
   ],
   controllers: [HealthController],

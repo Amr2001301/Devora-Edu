@@ -34,4 +34,9 @@ export const errorsAr: Record<ErrorCode, string> = {
   NAME_TAKEN: 'الاسم ده مستخدم قبل كده. اختار اسم تاني.',
   LAST_ACTIVE_BRANCH: 'لازم يفضل فرع واحد شغّال على الأقل.',
   BRANCH_INACTIVE: 'الفرع ده متوقف. فعّله الأول.',
+  POSSIBLE_DUPLICATE_STUDENT: 'فيه طالب متسجّل بنفس الاسم ونفس رقم ولي الأمر. اتأكد إنه مش نفس الطالب.',
+  GUARDIAN_REQUIRED: 'لازم يكون للطالب ولي أمر واحد على الأقل.',
+  GUARDIAN_LIMIT: 'الطالب ممكن يكون له 3 أولياء أمور بالكتير.',
+  GUARDIAN_PHONE_TAKEN: 'الرقم ده مسجّل لولي أمر تاني في السنتر.',
+  CONSENT_REQUIRED: 'لازم تأكد إن ولي الأمر وافق على تسجيل بيانات الطالب.',
 };

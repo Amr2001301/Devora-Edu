@@ -56,6 +56,12 @@ export const Errors = {
   nameTaken: make('NAME_TAKEN', HttpStatus.CONFLICT),
   lastActiveBranch: make('LAST_ACTIVE_BRANCH', HttpStatus.BAD_REQUEST),
   branchInactive: make('BRANCH_INACTIVE', HttpStatus.BAD_REQUEST),
+
+  possibleDuplicateStudent: make('POSSIBLE_DUPLICATE_STUDENT', HttpStatus.CONFLICT),
+  guardianRequired: make('GUARDIAN_REQUIRED', HttpStatus.BAD_REQUEST),
+  guardianLimit: make('GUARDIAN_LIMIT', HttpStatus.BAD_REQUEST),
+  guardianPhoneTaken: make('GUARDIAN_PHONE_TAKEN', HttpStatus.CONFLICT),
+  consentRequired: make('CONSENT_REQUIRED', HttpStatus.BAD_REQUEST),
 } as const;
 
 /** true for a Prisma unique-constraint violation (P2002), e.g. a concurrent duplicate name. */

@@ -41,6 +41,12 @@ export const ERROR_CODES = [
   'NAME_TAKEN',
   'LAST_ACTIVE_BRANCH',
   'BRANCH_INACTIVE',
+  // students / guardians
+  'POSSIBLE_DUPLICATE_STUDENT',
+  'GUARDIAN_REQUIRED',
+  'GUARDIAN_LIMIT',
+  'GUARDIAN_PHONE_TAKEN',
+  'CONSENT_REQUIRED',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

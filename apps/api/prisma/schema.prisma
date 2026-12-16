@@ -55,26 +55,28 @@ model User {
 
   memberships Membership[]
   sessions    Session[]
+  /// Parent-app accounts linked to guardian records (slice 10).
+  guardians   Guardian[]
 }
 
 /// A refresh-token session. Revoking it (or disabling the user) ends access immediately,
 /// because the guard checks the session on every request.
 model Session {
-  id               String    @id @default(uuid()) @db.Uuid
-  userId           String    @db.Uuid
-  user             User      @relation(fields: [userId], references: [id])
-  refreshTokenHash String    @unique
+  id                  String    @id @default(uuid()) @db.Uuid
+  userId              String    @db.Uuid
+  user                User      @relation(fields: [userId], references: [id])
+  refreshTokenHash    String    @unique
   /// Set when this session proved a TOTP code (login challenge or enabling 2FA).
   /// Users who require 2FA (owners, platform admins) are blocked without it.
   twoFactorVerifiedAt DateTime?
-  userAgent        String?
-  ip               String?
-  expiresAt        DateTime
-  revokedAt        DateTime?
+  userAgent           String?
+  ip                  String?
+  expiresAt           DateTime
+  revokedAt           DateTime?
   /// Why the session was closed when it was not a plain sign-out, e.g. DEVICE_LIMIT (the plan's device cap).
-  revokedReason    String?
-  createdAt        DateTime  @default(now())
-  lastUsedAt       DateTime  @default(now())
+  revokedReason       String?
+  createdAt           DateTime  @default(now())
+  lastUsedAt          DateTime  @default(now())
 
   @@index([userId])
 }
@@ -90,33 +92,39 @@ model Center {
   active        Boolean       @default(true)
   /// Subscription plan key (limits checked inside write transactions).
   plan          String        @default("trial")
+  /// Last student code handed out. Incremented atomically (row lock) on each new student.
+  studentSeq    Int           @default(1000)
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
-  branches          Branch[]
-  memberships       Membership[]
+  branches           Branch[]
+  memberships        Membership[]
   membershipBranches MembershipBranch[]
-  rooms             Room[]
-  auditLogs         AuditLog[]
+  rooms              Room[]
+  auditLogs          AuditLog[]
+  students           Student[]
+  guardians          Guardian[]
+  studentGuardians   StudentGuardian[]
 }
 
 // ─── Tenant models (centerId required, listed in TENANT_MODELS) ──
 
 model Branch {
-  id        String   @id @default(uuid()) @db.Uuid
-  centerId  String   @db.Uuid
-  center    Center   @relation(fields: [centerId], references: [id])
-  name      String
-  address   String?
-  phone     String?
-  active    Boolean  @default(true)
+  id            String   @id @default(uuid()) @db.Uuid
+  centerId      String   @db.Uuid
+  center        Center   @relation(fields: [centerId], references: [id])
+  name          String
+  address       String?
+  phone         String?
+  active        Boolean  @default(true)
   /// Prefix for this branch's receipt numbering (receipts are numbered per branch).
   receiptPrefix String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   memberships MembershipBranch[]
   rooms       Room[]
+  students    Student[]
 
   @@unique([centerId, id])
   @@unique([centerId, name])
@@ -175,6 +183,81 @@ model MembershipBranch {
 
   @@id([membershipId, branchId])
   @@index([centerId])
+}
+
+/// A student of the center. One record per student across the whole center (decision 7);
+/// `branchId` is the home branch that sets which limited-scope staff can see the student.
+/// Minimal data on purpose (most students are minors): no national ID, no birth date, no address.
+/// Never hard-deleted (attendance and receipts will reference it): deactivate instead.
+model Student {
+  id          String   @id @default(uuid()) @db.Uuid
+  centerId    String   @db.Uuid
+  center      Center   @relation(fields: [centerId], references: [id])
+  branchId    String   @db.Uuid
+  branch      Branch   @relation(fields: [centerId, branchId], references: [centerId, id])
+  /// Short per-center number used for attendance by code and on receipts.
+  code        Int
+  name        String
+  /// foldArabic(name) from @devora/shared, for forgiving search ("احمد" finds "أحمد").
+  nameSearch  String
+  /// Key from GRADES in @devora/shared.
+  grade       String
+  /// Optional own mobile (older students), normalized 01XXXXXXXXX.
+  phone       String?
+  school      String?
+  notes       String?
+  active      Boolean  @default(true)
+  /// Parental consent to store this student's data (privacy: minors). Required at creation.
+  consentAt   DateTime
+  consentById String   @db.Uuid
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  guardians StudentGuardian[]
+
+  @@unique([centerId, id])
+  @@unique([centerId, code])
+  @@index([centerId, branchId])
+  @@index([centerId, nameSearch])
+}
+
+/// A parent or other guardian, unique per phone inside a center so siblings share one record.
+/// `userId` links a parent-app account later (slice 10); contact details stay here.
+model Guardian {
+  id        String   @id @default(uuid()) @db.Uuid
+  centerId  String   @db.Uuid
+  center    Center   @relation(fields: [centerId], references: [id])
+  name      String
+  /// Egyptian mobile, normalized 01XXXXXXXXX. Used for calls, WhatsApp links and (later) app sign-in.
+  phone     String
+  userId    String?  @db.Uuid
+  user      User?    @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  students StudentGuardian[]
+
+  @@unique([centerId, id])
+  @@unique([centerId, phone])
+  @@index([centerId])
+}
+
+model StudentGuardian {
+  centerId   String   @db.Uuid
+  center     Center   @relation(fields: [centerId], references: [id])
+  studentId  String   @db.Uuid
+  student    Student  @relation(fields: [centerId, studentId], references: [centerId, id])
+  guardianId String   @db.Uuid
+  guardian   Guardian @relation(fields: [centerId, guardianId], references: [centerId, id])
+  /// Key from GUARDIAN_RELATIONS in @devora/shared.
+  relation   String
+  /// The guardian contacted first (reminders, absence notices).
+  primary    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@id([studentId, guardianId])
+  @@index([centerId, guardianId])
 }
 
 /// Append-only audit trail. Updates/deletes are blocked by the Prisma extension.

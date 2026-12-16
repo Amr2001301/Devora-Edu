@@ -32,7 +32,7 @@ export async function resetDb(app: INestApplication): Promise<void> {
   const db = prismaOf(app);
   // TENANT-SAFE: test-only truncate of the disposable e2e database.
   await db.$executeRawUnsafe(
-    'TRUNCATE "AuditLog","Room","MembershipBranch","Membership","Branch","Session","Center","User" RESTART IDENTITY CASCADE',
+    'TRUNCATE "AuditLog","StudentGuardian","Student","Guardian","Room","MembershipBranch","Membership","Branch","Session","Center","User" RESTART IDENTITY CASCADE',
   );
 }
 

@@ -3,7 +3,7 @@
  * The tenant extension refuses to run any query on these models without a center in context.
  * Adding a model with `centerId` to schema.prisma without listing it here fails a unit test.
  */
-export const TENANT_MODELS = new Set<string>(['Branch', 'Room', 'Membership', 'MembershipBranch', 'AuditLog']);
+export const TENANT_MODELS = new Set<string>(['Branch', 'Room', 'Membership', 'MembershipBranch', 'AuditLog', 'Student', 'Guardian', 'StudentGuardian']);
 
 /** Append-only models: no update, upsert or delete of any kind. */
 export const APPEND_ONLY_MODELS = new Set<string>(['AuditLog']);

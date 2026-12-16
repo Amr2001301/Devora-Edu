@@ -33,4 +33,9 @@ export const errorsEn: Record<ErrorCode, string> = {
   NAME_TAKEN: 'That name is already in use. Choose another one.',
   LAST_ACTIVE_BRANCH: 'At least one branch must stay active.',
   BRANCH_INACTIVE: 'This branch is inactive. Activate it first.',
+  POSSIBLE_DUPLICATE_STUDENT: 'A student with the same name and guardian phone already exists. Make sure it is not the same student.',
+  GUARDIAN_REQUIRED: 'A student needs at least one guardian.',
+  GUARDIAN_LIMIT: 'A student can have at most 3 guardians.',
+  GUARDIAN_PHONE_TAKEN: 'This number belongs to another guardian in the center.',
+  CONSENT_REQUIRED: "Confirm that the guardian agreed to registering the student's data.",
 };
