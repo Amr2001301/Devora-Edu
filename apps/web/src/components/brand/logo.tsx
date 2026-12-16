@@ -1,36 +1,21 @@
-'use client';
-
-import { useEffect, useState } from 'react';
-
-const CRYSTAL = '/brand/crystal.png';
-let crystalAvailable: boolean | undefined;
 import { cn } from '@/lib/cn';
 
 /**
  * Devora crystal inside the navy tile (Devora site pattern): header size 30×30, radius 8,
- * bg --logo-tile (same navy in both themes), 1px --line2 border. The crystal file is
- * `assets/brand/crystal.png`, served from /brand/crystal.png. Never redraw the logo.
+ * bg --logo-tile (same navy in both themes), 1px --line2 border. Master file:
+ * `assets/brand/crystal.png` (transparent, 512px); the web serves a 128px copy from
+ * /brand/crystal.png. Never redraw the logo.
  */
 export function LogoMark({ size = 30, className }: { size?: number; className?: string }) {
-  // Probe once on the client; until the crystal file exists, show the empty tile (never a broken image).
-  const [available, setAvailable] = useState(crystalAvailable === true);
-  useEffect(() => {
-    if (crystalAvailable !== undefined) return setAvailable(crystalAvailable);
-    const img = new Image();
-    img.onload = () => { crystalAvailable = true; setAvailable(true); };
-    img.onerror = () => { crystalAvailable = false; };
-    img.src = CRYSTAL;
-  }, []);
-  // Until the transparent crystal file is added, render nothing rather than an empty navy box
-  // (an empty tile reads as a broken image). The wordmark carries the brand meanwhile.
-  if (!available) return null;
+  const img = Math.round(size * 0.74);
   return (
     <span
       aria-hidden
       className={cn('inline-flex shrink-0 items-center justify-center overflow-hidden border border-line2 bg-logo-tile', className)}
       style={{ width: size, height: size, borderRadius: size <= 40 ? 8 : Math.round(size * 0.24) }}
     >
-      {<img src={CRYSTAL} alt="" width={size * 0.7} height={size * 0.7} className="object-contain" />}
+      {/* eslint-disable-next-line @next/next/no-img-element -- tiny static brand asset */}
+      <img src="/brand/crystal.png" alt="" width={img} height={img} className="object-contain" />
     </span>
   );
 }

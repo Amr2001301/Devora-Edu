@@ -9,7 +9,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: { default: 'Devora Edu', template: '%s · Devora Edu' },
   description: 'إدارة السناتر التعليمية والمدرسين — Devora Edu',
-  icons: { icon: '/brand/icon.svg' },
+  icons: { icon: '/brand/icon-64.png', apple: '/brand/apple-icon.png' },
 };
 
 export const viewport: Viewport = {
