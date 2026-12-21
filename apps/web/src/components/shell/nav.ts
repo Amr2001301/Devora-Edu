@@ -24,7 +24,7 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'groupDaily',
     items: [
       { id: 'today', href: '/dev/screens/today', icon: Sun, roles: ['OWNER', 'STAFF', 'TEACHER', 'ACCOUNTANT'] },
-      { id: 'attendance', href: '/dev/screens/attendance', icon: CalendarCheck2, roles: ['OWNER', 'STAFF', 'TEACHER'] },
+      { id: 'attendance', href: '/dev/screens/attendance', appHref: '/attendance', icon: CalendarCheck2, roles: ['OWNER', 'STAFF', 'TEACHER'] },
       { id: 'students', href: '/dev/screens/students', appHref: '/students', appRoles: ['OWNER', 'STAFF'], icon: Users, roles: ['OWNER', 'STAFF', 'TEACHER', 'ACCOUNTANT'] },
       { id: 'groups', href: '/dev/screens/groups', appHref: '/groups', icon: LayoutGrid, roles: ['OWNER', 'STAFF', 'TEACHER'] },
     ],

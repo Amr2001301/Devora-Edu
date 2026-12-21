@@ -14,7 +14,7 @@ interface Me {
   centers: { id: string; name: string; roles: CenterRole[] }[];
 }
 export interface CurrentCenter {
-  id: string; name: string; timezone: string; defaultLocale: 'ar' | 'en'; numeralSystem: 'LATIN' | 'ARABIC_INDIC'; plan: string;
+  id: string; name: string; timezone: string; defaultLocale: 'ar' | 'en'; numeralSystem: 'LATIN' | 'ARABIC_INDIC'; plan: string; absenceNoticeDelayMin: number;
   roles: CenterRole[]; branches: { id: string; name: string }[]; multiBranch: boolean;
 }
 interface Session { me: Me; center: CurrentCenter; reload: () => Promise<void> }

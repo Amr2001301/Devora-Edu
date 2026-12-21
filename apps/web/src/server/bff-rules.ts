@@ -27,6 +27,7 @@ const PROXY_ALLOW = [
   /^students(\/[0-9a-f-]{36}(\/(activate|deactivate|guardians(\/[0-9a-f-]{36})?))?)?$/,
   /^guardians\/(lookup|[0-9a-f-]{36})$/,
   /^groups(\/[0-9a-f-]{36}(\/(activate|deactivate|students(\/[0-9a-f-]{36})?))?)?$/,
+  /^attendance\/(day|session|session\/code|students\/[0-9a-f-]{36})$/,
 ];
 
 export function isProxyAllowed(segments: string[]): boolean {

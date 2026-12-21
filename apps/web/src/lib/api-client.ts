@@ -31,7 +31,7 @@ async function raw<T>(url: string, method: string, body?: unknown): Promise<ApiR
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Calls an allow-listed API route through /api/v1. One retry after a session error covers a lost refresh race. */
-export async function api<T>(path: string, method: 'GET' | 'POST' | 'PATCH' | 'DELETE' = 'GET', body?: unknown): Promise<ApiResult<T>> {
+export async function api<T>(path: string, method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' = 'GET', body?: unknown): Promise<ApiResult<T>> {
   const url = `/api/v1/${path.replace(/^\/+/, '')}`;
   let r = await raw<T>(url, method, body);
   if (!r.ok && r.status === 401 && SESSION_CODES.has(r.code)) {

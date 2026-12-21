@@ -16,6 +16,7 @@ describe('BFF rules', () => {
       [['guardians', 'lookup']], [['guardians', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']],
       [['groups']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'activate']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'deactivate']],
       [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'students']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']],
+      [['attendance', 'day']], [['attendance', 'session']], [['attendance', 'session', 'code']], [['attendance', 'students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']],
     ])('allows %j', (seg) => expect(isProxyAllowed(seg)).toBe(true));
 
     it.each([
@@ -25,6 +26,7 @@ describe('BFF rules', () => {
       [['students', 'export']], [['students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'delete']], [['students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'guardians', 'x']],
       [['groups', 'export']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'delete']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'students', 'x']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'slots']],
       [['guardians']], [['guardians', 'lookup', 'all']], [['guardians', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'students']],
+      [['attendance']], [['attendance', 'sessions']], [['attendance', 'session', 'x']], [['attendance', 'students']], [['attendance', 'students', 'not-a-uuid']], [['attendance', 'students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'export']],
     ])('refuses %j', (seg) => expect(isProxyAllowed(seg)).toBe(false));
   });
 

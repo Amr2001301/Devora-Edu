@@ -462,6 +462,101 @@ test.describe('signed in', () => {
     await ctx.close();
   });
 
+  test('attendance: today\'s session, all present + an absence with its alert, a guest by code, the student month and the alert delay', async ({ page }) => {
+    const AT = ar.attendance;
+    const bff = <T,>(path: string, method = 'GET', body?: unknown) => page.evaluate(async ({ path, method, body }) => {
+      const res = await fetch(`/api/v1/${path}`, { method, headers: { 'Content-Type': 'application/json', 'X-Devora-Request': '1' }, body: body ? JSON.stringify(body) : undefined });
+      return { status: res.status, data: await res.json().catch(() => null) };
+    }, { path, method, body }) as Promise<{ status: number; data: T }>;
+
+    // A group that meets today (center time), with two students; a third one comes as a guest.
+    const branches = await bff<{ id: string; name: string }[]>('branches');
+    const main = branches.data.find((b) => b.name === 'الفرع الرئيسي')!;
+    const rooms = await bff<{ id: string; name: string; branchId: string; active: boolean }[]>('rooms');
+    const room = rooms.data.find((r) => r.name === 'قاعة المجموعات' && r.branchId === main.id)!;
+    const members = await bff<{ id: string; roles: string[]; active: boolean }[]>('members');
+    const teacher = members.data.find((m) => m.active && m.roles.includes('TEACHER'))!;
+    const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Africa/Cairo' }).format(new Date()));
+    const groupName = 'رياضيات 3ث — مجموعة الصبح';
+    const group = await bff<{ id: string }>('groups', 'POST', {
+      name: groupName, subject: 'رياضيات', grade: 'SECONDARY_3', capacity: 10, branchId: main.id, teacherId: teacher.id,
+      slots: [{ weekday, startMin: 8 * 60, endMin: 9 * 60, roomId: room.id }],
+    });
+    expect(group.status).toBe(201);
+    const student = async (name: string, phone: string) => {
+      const r = await bff<{ id: string; code: number }>('students', 'POST', {
+        name, grade: 'SECONDARY_3', branchId: main.id, consent: true, guardians: [{ name: `ولي أمر ${name}`, phone, relation: 'MOTHER' }],
+      });
+      expect(r.status).toBe(201);
+      return r.data;
+    };
+    const absentee = await student('كريم حسن الشاذلي', '01020003001');
+    const present = await student('نور حسن الشاذلي', '01020003002');
+    const guest = await student('مازن طارق فؤاد', '01020003003');
+    for (const s of [absentee, present]) expect((await bff(`groups/${group.data.id}/students`, 'POST', { studentId: s.id })).status).toBe(201);
+
+    // The day: the group is listed; open its sheet.
+    await page.getByRole('link', { name: ar.nav.attendance }).first().click();
+    await expect(page).toHaveURL(/\/attendance$/);
+    const card = page.getByRole('article', { name: groupName });
+    await card.getByRole('link', { name: AT.take }).click();
+    await expect(page).toHaveURL(new RegExp(`/attendance/${group.data.id}\\?date=\\d{4}-\\d{2}-\\d{2}&start=480`));
+    await expect(page.getByRole('heading', { level: 1, name: groupName })).toBeVisible();
+
+    // All present, one exception by keyboard, save.
+    await page.getByRole('button', { name: AT.markAllPresent }).click();
+    const rows = page.getByRole('list', { name: AT.roster }).locator('[tabindex="0"]');
+    const absentRow = rows.filter({ hasText: 'كريم حسن الشاذلي' });
+    await absentRow.focus();
+    await page.keyboard.press('a');
+    await expect(absentRow).toHaveAttribute('aria-label', /غائب/);
+    await page.getByRole('complementary').getByRole('button', { name: format(AT.saveCount, { count: '2' }) }).click();
+    await expect(page.getByRole('status').filter({ hasText: AT.saved })).toBeVisible();
+    await expect(absentRow).toContainText('الإشعار هيتبعت');
+
+    // A guest by code: refused at first (not in the group), then marked as a guest.
+    const code = page.getByLabel(AT.byCode);
+    await code.fill(String(guest.code));
+    await code.press('Enter');
+    await expect(page.getByText(format(AT.notInGroupNamed, { name: 'مازن طارق فؤاد' }))).toBeVisible();
+    await page.getByRole('button', { name: AT.addAsGuest }).click();
+    await expect(page.getByText(format(AT.addedGuest, { name: 'مازن طارق فؤاد' }))).toBeVisible();
+
+    // It all persisted.
+    await page.reload();
+    await expect(rows).toHaveCount(3);
+    await expect(rows.filter({ hasText: 'كريم حسن الشاذلي' })).toHaveAttribute('aria-label', /غائب/);
+    await expect(rows.filter({ hasText: 'كريم حسن الشاذلي' })).toContainText('الإشعار هيتبعت');
+    await expect(rows.filter({ hasText: 'نور حسن الشاذلي' })).toHaveAttribute('aria-label', /حاضر/);
+    await expect(rows.filter({ hasText: 'مازن طارق فؤاد' })).toContainText(AT.guest);
+
+    // Correcting the absence before the alert goes out cancels it.
+    await rows.filter({ hasText: 'كريم حسن الشاذلي' }).focus();
+    await page.keyboard.press('l');
+    await page.getByRole('complementary').getByRole('button', { name: format(AT.saveCount, { count: '1' }) }).click();
+    await expect(rows.filter({ hasText: 'كريم حسن الشاذلي' })).toContainText(AT.noticeCancelled);
+
+    // The day card now shows the counts.
+    await page.getByRole('link', { name: ar.nav.attendance }).first().click();
+    await expect(page.getByRole('article', { name: groupName })).toContainText(format(AT.attendedOf, { present: '3', total: '3' }));
+
+    // The student's month.
+    await page.goto(`/students/${absentee.id}`);
+    const month = page.getByRole('region', { name: ar.nav.attendance });
+    await expect(month).toContainText(format(AT.monthLine, { count: '1' }));
+    await expect(month.getByRole('link', { name: groupName })).toBeVisible();
+
+    // The owner sets the absence alert delay; it persists.
+    await page.goto('/settings?tab=general');
+    const delay = page.getByLabel(ar.settings.absenceDelay);
+    await expect(delay).toHaveValue('15');
+    await delay.fill('30');
+    await page.getByRole('button', { name: S.saveChanges }).click();
+    await expect(page.getByRole('status').filter({ hasText: S.saved })).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel(ar.settings.absenceDelay)).toHaveValue('30');
+  });
+
   test('the BFF refuses cross-site and non-allow-listed calls', async ({ page, request }) => {
     // Same browser session, but without the custom header → refused (CSRF).
     const noHeader = await page.evaluate(() => fetch('/api/v1/branches', { method: 'POST', body: '{"name":"x y"}' }).then((r) => r.status));
