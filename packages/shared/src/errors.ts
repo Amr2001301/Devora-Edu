@@ -55,6 +55,12 @@ export const ERROR_CODES = [
   // attendance
   'NOT_IN_GROUP',
   'ATTENDANCE_LOCKED',
+  // money
+  'AMOUNT_EXCEEDS_DUE',
+  'CHARGE_NOT_OPEN',
+  'RECEIPT_ALREADY_VOIDED',
+  'VOID_NOT_ALLOWED',
+  'REMINDER_TOO_SOON',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

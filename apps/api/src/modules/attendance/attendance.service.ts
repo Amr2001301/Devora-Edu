@@ -11,6 +11,7 @@ import { branchScope } from '../../common/auth/branch-scope';
 import type { CenterAccess } from '../../common/auth/auth-context';
 import { teacherOnly } from '../groups/groups.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { BillingService } from '../billing/billing.service';
 import type { DayQuery, HistoryQuery, MarkByCodeDto, MarkDto, SaveSessionDto, SessionQuery } from './attendance.dto';
 
 /** Groups a member may take attendance for: a teacher their own, others by branch. */
@@ -22,7 +23,7 @@ const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 const asDay = (d: Date) => d.toISOString().slice(0, 10);
 
 const groupSelect = {
-  id: true, name: true, subject: true, grade: true, active: true, branchId: true,
+  id: true, name: true, subject: true, grade: true, active: true, branchId: true, feeType: true, feeAmount: true, installments: true,
   branch: { select: { name: true } },
   teacher: { select: { user: { select: { name: true } } } },
 } satisfies Prisma.GroupSelect;
@@ -37,6 +38,7 @@ export class AttendanceService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly billing: BillingService,
   ) {}
 
   private async center(centerId: string) {
@@ -186,7 +188,8 @@ export class AttendanceService {
       // TENANT-SAFE: locks one group row of the caller's own center, so two desks saving the same meeting are serialized.
       await tx.$queryRaw`SELECT 1 FROM "Group" WHERE "id" = ${dto.groupId}::uuid AND "centerId" = ${access.centerId}::uuid FOR UPDATE`;
       const { group, slot, session: held } = await this.meeting(tx, access, dto);
-      const enrolled = new Set((await this.enrolledOn(tx, group.id, dto.date, timezone)).map((s) => s.id));
+      const enrolledRows = await this.enrolledOn(tx, group.id, dto.date, timezone);
+      const enrolled = new Set(enrolledRows.map((s) => s.id));
       const students = await tx.student.findMany({ where: { id: { in: [...ids] } }, select: { id: true, active: true } });
       if (students.length !== ids.size) throw Errors.notFound();
       const activeOf = new Map(students.map((s) => [s.id, s.active]));
@@ -207,6 +210,11 @@ export class AttendanceService {
       const changes = await this.applyMarks(tx, access.centerId, userId, session.id, dto.marks, enrolled, before, {
         notify: dto.date === today, sendAfter: new Date(Date.now() + absenceNoticeDelayMin * 60_000),
       });
+      // Per-session fee: every active enrolled student and every marked guest owes it, unless EXCUSED (decision 30).
+      const marks = await tx.attendance.findMany({ where: { sessionId: session.id }, select: { studentId: true, status: true } });
+      const status = new Map(marks.map((m) => [m.studentId, m.status]));
+      const owing = new Set([...enrolledRows.filter((s) => s.active).map((s) => s.id), ...status.keys()]);
+      await this.billing.onSession(tx, access.centerId, group, { id: session.id, date: dto.date }, [...owing].map((studentId) => ({ studentId, status: status.get(studentId) ?? null })));
       if (changes.length) {
         await this.audit.log(tx, {
           action: 'attendance.save', entity: 'ClassSession', entityId: session.id,

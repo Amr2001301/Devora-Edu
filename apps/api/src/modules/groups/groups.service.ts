@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { findConflicts, foldArabic, selfOverlaps, validSlot, type BookedSlot } from '@devora/shared';
+import { findConflicts, foldArabic, selfOverlaps, validSlot, type BookedSlot, type FeeType } from '@devora/shared';
 import { Errors, isUniqueViolation, normalizeName } from '../../common/errors/errors';
 import { PrismaService, type TxClient } from '../../common/prisma/prisma.service';
 import { AuditService } from '../../common/audit/audit.service';
 import { lockCenterPlan } from '../../common/plans/plan-limits';
 import { branchScope, canSeeBranch } from '../../common/auth/branch-scope';
 import type { CenterAccess } from '../../common/auth/auth-context';
+import { BillingService } from '../billing/billing.service';
 import type { CreateGroupDto, ListGroupsQuery, SlotDto, UpdateGroupDto } from './groups.dto';
 
 const slotSelect = { id: true, weekday: true, startMin: true, endMin: true, roomId: true, room: { select: { name: true } } } satisfies Prisma.GroupSlotSelect;
@@ -17,6 +18,9 @@ const groupSelect = {
   subject: true,
   grade: true,
   capacity: true,
+  feeType: true,
+  feeAmount: true,
+  installments: true,
   active: true,
   branchId: true,
   branch: { select: { name: true } },
@@ -57,6 +61,7 @@ export class GroupsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly billing: BillingService,
   ) {}
 
   async list(access: CenterAccess, query: ListGroupsQuery) {
@@ -103,7 +108,7 @@ export class GroupsService {
       const created = await tx.group.create({
         data: {
           centerId: access.centerId, branchId: dto.branchId, teacherId: dto.teacherId, name, subject: normalizeName(dto.subject),
-          grade: dto.grade, capacity: dto.capacity, createdById: userId,
+          grade: dto.grade, capacity: dto.capacity, createdById: userId, ...feeOf(dto, null),
         },
         select: { id: true },
       });
@@ -150,6 +155,7 @@ export class GroupsService {
           ...(dto.subject !== undefined ? { subject: normalizeName(dto.subject) } : {}),
           ...(dto.grade !== undefined ? { grade: dto.grade } : {}),
           ...(dto.capacity !== undefined ? { capacity: dto.capacity } : {}),
+          ...(dto.feeType !== undefined || dto.feeAmount !== undefined || dto.installments !== undefined ? feeOf(dto, before) : {}),
           ...(branchId !== before.branchId ? { branchId } : {}),
           ...(teacherId !== before.teacherId ? { teacherId } : {}),
         },
@@ -194,6 +200,7 @@ export class GroupsService {
       const after = existing
         ? await tx.enrollment.update({ where: { id: existing.id }, data: { active: true, joinedAt: new Date(), leftAt: null, createdById: userId } })
         : await tx.enrollment.create({ data: { centerId: access.centerId, groupId, studentId, createdById: userId } });
+      await this.billing.onEnroll(tx, access.centerId, group, studentId, await this.billing.today(access.centerId));
       await this.audit.log(tx, { action: 'group.enroll', entity: 'Group', entityId: groupId, after });
     });
     return this.get(access, groupId);
@@ -207,7 +214,8 @@ export class GroupsService {
       const existing = await tx.enrollment.findUnique({ where: { groupId_studentId: { groupId, studentId } } });
       if (!existing?.active) throw Errors.notFound();
       const after = await tx.enrollment.update({ where: { id: existing.id }, data: { active: false, leftAt: new Date() } });
-      await this.audit.log(tx, { action: 'group.unenroll', entity: 'Group', entityId: groupId, before: existing, after });
+      const cancelled = await this.billing.onLeave(tx, { groupId, studentId }, await this.billing.today(access.centerId));
+      await this.audit.log(tx, { action: 'group.unenroll', entity: 'Group', entityId: groupId, before: existing, after: { ...after, cancelledCharges: cancelled } });
     });
     return this.get(access, groupId);
   }
@@ -285,6 +293,19 @@ export class GroupsService {
       throw e;
     }
   }
+}
+
+/**
+ * The group's fee after an edit (`before` = current values). No fee type means not billed (amount 0);
+ * a fee type needs an amount; installments only apply to a course.
+ */
+function feeOf(dto: Pick<CreateGroupDto, 'feeType' | 'feeAmount' | 'installments'>, before: { feeType: FeeType | null; feeAmount: number; installments: number } | null) {
+  const feeType = dto.feeType !== undefined ? dto.feeType : (before?.feeType ?? null);
+  if (!feeType) return { feeType: null, feeAmount: 0, installments: 1 };
+  const feeAmount = dto.feeAmount ?? before?.feeAmount ?? 0;
+  if (feeAmount <= 0) throw Errors.validation({ fields: { feeAmount: ['required'] } });
+  const installments = feeType === 'COURSE' ? (dto.installments ?? before?.installments ?? 1) : 1;
+  return { feeType, feeAmount, installments };
 }
 
 const slotData = (s: SlotDto) => ({ weekday: s.weekday, startMin: s.startMin, endMin: s.endMin, roomId: s.roomId });

@@ -2,7 +2,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested,
 } from 'class-validator';
-import { GRADES, MAX_SLOTS_PER_GROUP, type Grade } from '@devora/shared';
+import { FEE_TYPES, GRADES, MAX_AMOUNT, MAX_INSTALLMENTS, MAX_SLOTS_PER_GROUP, type FeeType, type Grade } from '@devora/shared';
 
 /** One weekly meeting. Length and overlap rules are checked by the service (shared `validSlot`). */
 export class SlotDto {
@@ -43,6 +43,18 @@ export class CreateGroupDto {
 
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(MAX_SLOTS_PER_GROUP) @ValidateNested({ each: true }) @Type(() => SlotDto)
   slots!: SlotDto[];
+
+  /** How students pay; null = not billed. Changing it affects future charges only. */
+  @IsOptional() @IsIn(FEE_TYPES)
+  feeType?: FeeType | null;
+
+  /** Piasters: the month, one session, or the whole course. */
+  @IsOptional() @IsInt() @Min(0) @Max(MAX_AMOUNT)
+  feeAmount?: number;
+
+  /** COURSE only. */
+  @IsOptional() @IsInt() @Min(1) @Max(MAX_INSTALLMENTS)
+  installments?: number;
 }
 
 /** Partial edit. `slots` replaces the whole weekly schedule; moving to another branch needs new slots. */
@@ -67,6 +79,18 @@ export class UpdateGroupDto {
 
   @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayMaxSize(MAX_SLOTS_PER_GROUP) @ValidateNested({ each: true }) @Type(() => SlotDto)
   slots?: SlotDto[];
+
+  /** How students pay; null = not billed. Changing it affects future charges only. */
+  @IsOptional() @IsIn(FEE_TYPES)
+  feeType?: FeeType | null;
+
+  /** Piasters: the month, one session, or the whole course. */
+  @IsOptional() @IsInt() @Min(0) @Max(MAX_AMOUNT)
+  feeAmount?: number;
+
+  /** COURSE only. */
+  @IsOptional() @IsInt() @Min(1) @Max(MAX_INSTALLMENTS)
+  installments?: number;
 }
 
 export const GROUP_STATUSES = ['all', 'active', 'inactive'] as const;

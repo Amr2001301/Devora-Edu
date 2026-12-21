@@ -113,6 +113,9 @@ model Center {
   classSessions      ClassSession[]
   attendance         Attendance[]
   notifications      Notification[]
+  charges            Charge[]
+  receipts           Receipt[]
+  receiptLines       ReceiptLine[]
 }
 
 // ─── Tenant models (centerId required, listed in TENANT_MODELS) ──
@@ -127,6 +130,8 @@ model Branch {
   active        Boolean  @default(true)
   /// Prefix for this branch's receipt numbering (receipts are numbered per branch).
   receiptPrefix String?
+  /// Last receipt number handed out in this branch. Incremented atomically (row lock) per receipt.
+  receiptSeq    Int      @default(0)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -134,6 +139,8 @@ model Branch {
   rooms       Room[]
   students    Student[]
   groups      Group[]
+  charges     Charge[]
+  receipts    Receipt[]
 
   @@unique([centerId, id])
   @@unique([centerId, name])
@@ -232,6 +239,8 @@ model Student {
   enrollments   Enrollment[]
   attendance    Attendance[]
   notifications Notification[]
+  charges       Charge[]
+  receipts      Receipt[]
 
   @@unique([centerId, id])
   @@unique([centerId, code])
@@ -281,28 +290,35 @@ model StudentGuardian {
 /// Append-only audit trail. Updates/deletes are blocked by the Prisma extension.
 /// A class: one teacher, one subject, one grade, in one branch, meeting on weekly slots.
 model Group {
-  id          String     @id @default(uuid()) @db.Uuid
-  centerId    String     @db.Uuid
-  center      Center     @relation(fields: [centerId], references: [id])
-  branchId    String     @db.Uuid
-  branch      Branch     @relation(fields: [centerId, branchId], references: [centerId, id])
+  id           String     @id @default(uuid()) @db.Uuid
+  centerId     String     @db.Uuid
+  center       Center     @relation(fields: [centerId], references: [id])
+  branchId     String     @db.Uuid
+  branch       Branch     @relation(fields: [centerId, branchId], references: [centerId, id])
   /// Membership (with the TEACHER role) of the teacher.
-  teacherId   String     @db.Uuid
-  teacher     Membership @relation(fields: [centerId, teacherId], references: [centerId, id])
-  name        String
-  subject     String
+  teacherId    String     @db.Uuid
+  teacher      Membership @relation(fields: [centerId, teacherId], references: [centerId, id])
+  name         String
+  subject      String
   /// Key from GRADES in @devora/shared.
-  grade       String
+  grade        String
   /// Seats: enrolling past this is refused (GROUP_FULL).
-  capacity    Int
-  active      Boolean    @default(true)
-  createdById String     @db.Uuid
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  capacity     Int
+  /// How students pay (null = free / not billed). Changing it affects future charges only.
+  feeType      FeeType?
+  /// Piasters: the month, one session, or the whole course.
+  feeAmount    Int        @default(0)
+  /// COURSE only: monthly installments from the day of joining (1–12).
+  installments Int        @default(1)
+  active       Boolean    @default(true)
+  createdById  String     @db.Uuid
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   slots       GroupSlot[]
   enrollments Enrollment[]
   sessions    ClassSession[]
+  charges     Charge[]
 
   @@unique([centerId, id])
   @@unique([branchId, name])
@@ -400,6 +416,7 @@ model ClassSession {
   updatedAt DateTime @updatedAt
 
   attendance Attendance[]
+  charges    Charge[]
 
   @@unique([centerId, id])
   @@unique([groupId, date, startMin])
@@ -456,4 +473,113 @@ model Notification {
   @@unique([attendanceId, kind])
   @@index([centerId, status, sendAfter])
   @@index([centerId, studentId])
+}
+
+// ─── Money (slice 7). Integer piasters; never hard-deleted. ──────────
+
+enum FeeType {
+  MONTHLY
+  PER_SESSION
+  COURSE
+}
+
+enum ChargeKind {
+  MONTHLY
+  SESSION
+  INSTALLMENT
+}
+
+enum PaymentMethod {
+  CASH
+  WALLET
+  INSTAPAY
+}
+
+/**
+ * Something a student owes for a group: a month, a session or a course installment. What is paid
+ * is the sum of its receipt lines whose receipt is not void (never stored, so it cannot drift).
+ * Cancelled (left the group before it was due, or excused) only while nothing is paid on it.
+ */
+model Charge {
+  id             String        @id @default(uuid()) @db.Uuid
+  centerId       String        @db.Uuid
+  center         Center        @relation(fields: [centerId], references: [id])
+  /// The group's branch at the time (who may see and collect it).
+  branchId       String        @db.Uuid
+  branch         Branch        @relation(fields: [centerId, branchId], references: [centerId, id])
+  studentId      String        @db.Uuid
+  student        Student       @relation(fields: [centerId, studentId], references: [centerId, id])
+  groupId        String        @db.Uuid
+  group          Group         @relation(fields: [centerId, groupId], references: [centerId, id])
+  kind           ChargeKind
+  /// Uniqueness key per group and student: 'm:YYYY-MM', 's:<sessionId>' or 'c:<joinDay>:<n>'.
+  key            String
+  /// MONTHLY: 'YYYY-MM'.
+  period         String?
+  sessionId      String?       @db.Uuid
+  session        ClassSession? @relation(fields: [centerId, sessionId], references: [centerId, id])
+  /// INSTALLMENT: 1-based number and the total count.
+  installmentNo  Int?
+  installmentOf  Int?
+  dueDate        DateTime      @db.Date
+  amount         Int
+  discount       Int           @default(0)
+  discountReason String?
+  discountById   String?       @db.Uuid
+  cancelledAt    DateTime?
+  /// LEFT_GROUP | EXCUSED
+  cancelReason   String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  lines ReceiptLine[]
+
+  @@unique([centerId, id])
+  @@unique([groupId, studentId, key])
+  @@index([centerId, studentId, dueDate])
+  @@index([centerId, branchId, dueDate])
+}
+
+/// A payment, numbered per branch. Voided with a reason (never deleted); its lines then stop counting.
+model Receipt {
+  id          String        @id @default(uuid()) @db.Uuid
+  centerId    String        @db.Uuid
+  center      Center        @relation(fields: [centerId], references: [id])
+  branchId    String        @db.Uuid
+  branch      Branch        @relation(fields: [centerId, branchId], references: [centerId, id])
+  number      Int
+  studentId   String        @db.Uuid
+  student     Student       @relation(fields: [centerId, studentId], references: [centerId, id])
+  amount      Int
+  method      PaymentMethod
+  /// Wallet / InstaPay transaction reference.
+  reference   String?
+  createdById String        @db.Uuid
+  createdAt   DateTime      @default(now())
+  voidedAt    DateTime?
+  voidedById  String?       @db.Uuid
+  voidReason  String?
+
+  lines ReceiptLine[]
+
+  @@unique([centerId, id])
+  @@unique([branchId, number])
+  @@index([centerId, createdAt])
+  @@index([centerId, studentId])
+}
+
+/// How a receipt is spread over charges. Append-only: a void marks the receipt, not its lines.
+model ReceiptLine {
+  id        String   @id @default(uuid()) @db.Uuid
+  centerId  String   @db.Uuid
+  center    Center   @relation(fields: [centerId], references: [id])
+  receiptId String   @db.Uuid
+  receipt   Receipt  @relation(fields: [centerId, receiptId], references: [centerId, id])
+  chargeId  String   @db.Uuid
+  charge    Charge   @relation(fields: [centerId, chargeId], references: [centerId, id])
+  amount    Int
+  createdAt DateTime @default(now())
+
+  @@unique([receiptId, chargeId])
+  @@index([centerId, chargeId])
 }

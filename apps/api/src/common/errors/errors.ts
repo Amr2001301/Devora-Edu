@@ -69,6 +69,12 @@ export const Errors = {
   alreadyEnrolled: make('ALREADY_ENROLLED', HttpStatus.CONFLICT),
   notInGroup: make('NOT_IN_GROUP', HttpStatus.CONFLICT),
   attendanceLocked: make('ATTENDANCE_LOCKED', HttpStatus.CONFLICT),
+
+  amountExceedsDue: make('AMOUNT_EXCEEDS_DUE', HttpStatus.CONFLICT),
+  chargeNotOpen: make('CHARGE_NOT_OPEN', HttpStatus.CONFLICT),
+  receiptAlreadyVoided: make('RECEIPT_ALREADY_VOIDED', HttpStatus.CONFLICT),
+  voidNotAllowed: make('VOID_NOT_ALLOWED', HttpStatus.FORBIDDEN),
+  reminderTooSoon: make('REMINDER_TOO_SOON', HttpStatus.TOO_MANY_REQUESTS),
 } as const;
 
 /** true for a Prisma unique-constraint violation (P2002), e.g. a concurrent duplicate name. */

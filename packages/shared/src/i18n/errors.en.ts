@@ -44,5 +44,10 @@ export const errorsEn: Record<ErrorCode, string> = {
   STUDENT_INACTIVE: 'This student has dropped out. Reactivate them first.',
   ALREADY_ENROLLED: 'This student is already in the group.',
   NOT_IN_GROUP: 'This student is not in this group. You can record them as a guest.',
+  AMOUNT_EXCEEDS_DUE: 'The amount is more than what is owed on this item. Check the amounts and try again.',
+  CHARGE_NOT_OPEN: 'This item was cancelled or is fully paid, so it cannot be collected.',
+  RECEIPT_ALREADY_VOIDED: 'This receipt is already void.',
+  VOID_NOT_ALLOWED: "You can't void this receipt. The front desk voids its own receipts the same day only; otherwise the owner or the accountant.",
+  REMINDER_TOO_SOON: 'A reminder was sent to this guardian a short while ago. You can send another tomorrow.',
   ATTENDANCE_LOCKED: 'Attendance for this day is closed. Changes are allowed the same day; only the owner can correct up to 30 days back.',
 };

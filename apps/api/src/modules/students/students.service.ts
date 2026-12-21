@@ -7,6 +7,7 @@ import { AuditService } from '../../common/audit/audit.service';
 import { startOfMonthUtc } from '../../common/time/zoned';
 import { branchScope, canSeeBranch } from '../../common/auth/branch-scope';
 import type { CenterAccess } from '../../common/auth/auth-context';
+import { BillingService } from '../billing/billing.service';
 import type {
   CreateStudentDto, GuardianInputDto, LinkGuardianDto, ListStudentsQuery, UpdateGuardianDto, UpdateLinkDto, UpdateStudentDto,
 } from './students.dto';
@@ -82,6 +83,7 @@ export class StudentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly billing: BillingService,
   ) {}
 
   async list(access: CenterAccess, query: ListStudentsQuery) {
@@ -194,7 +196,9 @@ export class StudentsService {
       // Re-activating into a branch that was switched off would hide the student from that branch's work.
       if (active) await this.assertBranchUsable(tx, access, before.branchId);
       const after = await tx.student.update({ where: { id }, data: { active }, select: detailSelect });
-      await this.audit.log(tx, { action: active ? 'student.activate' : 'student.deactivate', entity: 'Student', entityId: id, before, after });
+      // Dropping out: arrears stay owed, charges not due yet are dropped (decision 31).
+      const cancelledCharges = active ? 0 : await this.billing.onLeave(tx, { studentId: id }, await this.billing.today(access.centerId));
+      await this.audit.log(tx, { action: active ? 'student.activate' : 'student.deactivate', entity: 'Student', entityId: id, before, after: { ...after, cancelledCharges } });
     });
     return this.get(access, id);
   }

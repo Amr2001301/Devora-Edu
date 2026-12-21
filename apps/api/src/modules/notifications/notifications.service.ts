@@ -5,6 +5,8 @@ import { absenceMessage } from './absence-message';
 import { NOTIFICATION_CHANNEL, type NotificationChannel } from './notification-channel';
 
 export const ABSENCE = 'ABSENCE';
+/** Text is written when queued (finance); sent as is. */
+export const FEE_REMINDER = 'FEE_REMINDER';
 /** Failed sends are retried with backoff (2, 4 minutes) and then left as FAILED. */
 export const MAX_ATTEMPTS = 3;
 
@@ -60,14 +62,15 @@ export class NotificationsService {
       orderBy: { sendAfter: 'asc' },
       take: 200,
       select: {
-        id: true, kind: true, attempts: true, studentId: true,
+        id: true, kind: true, attempts: true, studentId: true, title: true, body: true,
         attendance: { select: { status: true, session: { select: { date: true, startMin: true, group: { select: { name: true } } } } } },
         student: { select: { name: true, guardians: { where: { primary: true }, select: { guardian: { select: { id: true, name: true, phone: true } } } } } },
       },
     });
     for (const n of due) {
       const pending = { id: n.id, status: 'PENDING' as const };
-      if (n.kind !== ABSENCE || n.attendance?.status !== 'ABSENT') {
+      const stored = n.kind === FEE_REMINDER && n.title && n.body;
+      if (!stored && (n.kind !== ABSENCE || n.attendance?.status !== 'ABSENT')) {
         await this.prisma.db.notification.updateMany({ where: pending, data: { status: 'CANCELLED' } });
         r.cancelled++;
         continue;
@@ -78,11 +81,18 @@ export class NotificationsService {
         r.failed++;
         continue;
       }
-      const { session } = n.attendance;
-      const msg = absenceMessage(center.defaultLocale, { center: center.name, student: n.student.name, group: session.group.name, startMin: session.startMin });
+      let msg: { title: string; body: string };
+      let data: Record<string, string>;
+      if (stored) {
+        msg = { title: n.title!, body: n.body! };
+        data = { kind: FEE_REMINDER, studentId: n.studentId };
+      } else {
+        const { session } = n.attendance!;
+        msg = absenceMessage(center.defaultLocale, { center: center.name, student: n.student.name, group: session.group.name, startMin: session.startMin });
+        data = { kind: ABSENCE, studentId: n.studentId, date: session.date.toISOString().slice(0, 10) };
+      }
       const res = await this.channel.send({
-        centerId: center.id, notificationId: n.id, to: { guardianId: guardian.id, name: guardian.name, phone: guardian.phone }, ...msg,
-        data: { kind: ABSENCE, studentId: n.studentId, date: session.date.toISOString().slice(0, 10) },
+        centerId: center.id, notificationId: n.id, to: { guardianId: guardian.id, name: guardian.name, phone: guardian.phone }, ...msg, data,
       });
       if (res.ok) {
         await this.prisma.db.notification.updateMany({
