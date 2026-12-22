@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { MAX_GUARDIANS, foldArabic, latinDigits, normalizeEgMobile } from '@devora/shared';
+import { MAX_GUARDIANS, foldArabic, normalizeEgMobile } from '@devora/shared';
 import { Errors, isUniqueViolation, normalizeName } from '../../common/errors/errors';
 import { PrismaService, type TxClient } from '../../common/prisma/prisma.service';
 import { AuditService } from '../../common/audit/audit.service';
@@ -8,6 +8,7 @@ import { startOfMonthUtc } from '../../common/time/zoned';
 import { branchScope, canSeeBranch } from '../../common/auth/branch-scope';
 import type { CenterAccess } from '../../common/auth/auth-context';
 import { BillingService } from '../billing/billing.service';
+import { studentSearchWhere } from './student-search';
 import type {
   CreateStudentDto, GuardianInputDto, LinkGuardianDto, ListStudentsQuery, UpdateGuardianDto, UpdateLinkDto, UpdateStudentDto,
 } from './students.dto';
@@ -94,7 +95,7 @@ export class StudentsService {
         branchScope(access),
         query.branchId ? { branchId: query.branchId } : {},
         query.grade ? { grade: query.grade } : {},
-        this.searchWhere(query.q),
+        studentSearchWhere(query.q),
       ],
     };
     const where: Prisma.StudentWhereInput =
@@ -306,21 +307,6 @@ export class StudentsService {
   }
 
   // ─── helpers ───────────────────────────────────────────────
-
-  private searchWhere(raw: string | undefined): Prisma.StudentWhereInput {
-    const q = raw?.trim();
-    if (!q) return {};
-    const digits = latinDigits(q).replace(/[\s\-+]/g, '');
-    const or: Prisma.StudentWhereInput[] = [{ nameSearch: { contains: foldArabic(q) } }];
-    if (/^\d+$/.test(digits)) {
-      if (digits.length <= 9) or.push({ code: Number(digits) });
-      if (digits.length >= 4) {
-        const local = digits.replace(/^(20|0020)(?=1)/, '0');
-        or.push({ phone: { contains: local } }, { guardians: { some: { guardian: { phone: { contains: local } } } } });
-      }
-    }
-    return { OR: or };
-  }
 
   /** Validates phones/names, rejects the same number twice, and makes exactly one guardian primary. */
   private normalizeGuardians(input: GuardianInputDto[], pickPrimary = true) {

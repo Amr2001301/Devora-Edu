@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Ban, Banknote, Download, ReceiptText, Search, Smartphone, Wallet } from 'lucide-react';
-import { PAYMENT_METHODS, addDays, foldArabic, minuteIn, translateError, type PaymentMethod } from '@devora/shared';
+import { PAYMENT_METHODS, addDays, dayIn, foldArabic, minuteIn, translateError, type PaymentMethod } from '@devora/shared';
 import { usePrefs } from '@/components/providers';
 import { PageHeader } from '@/components/shell/app-shell';
 import { AttentionBar, Button, Card, EmptyState, Input, KpiCard, Pill, Select, Table, Tabs, buttonClass, useToast, type Column } from '@/components/ui';
@@ -18,12 +18,14 @@ type Range = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
  * W7 — receipts (List template): a period (today by default), what was collected by method, and every
  * receipt including void ones (marked, not counted). Search filters the loaded period. Pure view.
  */
-export function ReceiptsView({ today, timezone, initialQuery, load, routes, branches }: {
+export function ReceiptsView({ today, timezone, initialQuery, load, exportList, routes, branches }: {
   today: string;
   /** The center's time zone (receipt times are shown in center time). */
   timezone: string;
   initialQuery?: ReceiptQuery;
   load: (q: ReceiptQuery) => Promise<Result<ReceiptList>>;
+  /** The same list for a file; the API records every export (who, period, filters, count). */
+  exportList: (q: ReceiptQuery) => Promise<Result<ReceiptList>>;
   routes: FinanceRoutes;
   branches: { id: string; name: string }[];
 }) {
@@ -59,11 +61,8 @@ export function ReceiptsView({ today, timezone, initialQuery, load, routes, bran
     setQuery((x) => ({ ...x, from, to: r === 'yesterday' ? from : today }));
   };
 
-  const rows = useMemo(() => {
-    const term = foldArabic(q.trim());
-    if (!term) return data?.items ?? [];
-    return (data?.items ?? []).filter((r) => r.code.toLowerCase().includes(q.trim().toLowerCase()) || String(r.student.code) === q.trim() || foldArabic(r.student.name).includes(term));
-  }, [data, q]);
+  const rows = useMemo(() => matching(data?.items ?? [], q), [data, q]);
+  const [exporting, setExporting] = useState(false);
   const totals = data?.totals;
   const digital = totals ? totals.byMethod.WALLET + totals.byMethod.INSTAPAY : 0;
   const multiDay = query.from !== query.to;
@@ -87,11 +86,18 @@ export function ReceiptsView({ today, timezone, initialQuery, load, routes, bran
     { key: 'amount', header: t.finance.colAmount, numeric: true, cell: (r) => <span className={cn('whitespace-nowrap font-semibold', r.voided ? 'text-ink2 line-through' : 'text-ink')}>{money(r.amount)}</span> },
   ];
 
-  function exportCsv() {
-    if (!data) return;
+  async function exportCsv() {
+    if (!data || exporting) return;
+    setExporting(true);
+    const r = await exportList(query);
+    setExporting(false);
+    if (!r.ok) { show({ tone: 'error', title: translateError(r.code, locale) }); return; }
+    const out = matching(r.data.items, q);
+    const stamp = (iso: string) => { const d = new Date(iso); const m = minuteIn(d, timezone); return `${dayIn(d, timezone)} ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
     const head = [t.finance.colNumber, t.finance.issuedAt, t.finance.colStudent, t.students.code, t.finance.colMethod, t.finance.reference, t.finance.colAmount, t.finance.colBy, t.finance.colStatus, t.money.voidReason];
-    const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-    const body = rows.map((r) => [r.code, r.createdAt, r.student.name, String(r.student.code), methodLabel(r.method), r.reference ?? '', (r.amount / 100).toFixed(2),
+    // Text that a spreadsheet would read as a formula is prefixed with ' (CSV injection).
+    const esc = (raw: string) => { const v = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+    const body = out.map((r) => [r.code, stamp(r.createdAt), r.student.name, String(r.student.code), methodLabel(r.method), r.reference ?? '', (r.amount / 100).toFixed(2),
       r.createdBy ?? '', r.voided ? t.finance.statusVoid : t.finance.statusValid, r.voidReason ?? ''].map(esc).join(','));
     const blob = new Blob([`\uFEFF${[head.map(esc).join(','), ...body].join('\n')}`], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
@@ -106,7 +112,7 @@ export function ReceiptsView({ today, timezone, initialQuery, load, routes, bran
     <>
       <PageHeader title={t.finance.receiptsTitle} description={t.finance.receiptsBody}
         actions={<>
-          <Button variant="secondary" iconStart={<Download className="size-4" />} disabled={!rows.length} onClick={exportCsv}>{t.common.export}</Button>
+          <Button variant="secondary" iconStart={<Download className="size-4" />} disabled={!rows.length} loading={exporting} onClick={() => void exportCsv()}>{t.common.export}</Button>
           <Link href={routes.collect()} className={buttonClass('primary')}><Wallet aria-hidden className="size-4" />{t.money.collectPayment}</Link>
         </>} />
 
@@ -159,4 +165,12 @@ export function ReceiptsView({ today, timezone, initialQuery, load, routes, bran
       )}
     </>
   );
+}
+
+/** The search box filters the loaded period: receipt number, student code or name (Arabic-tolerant). */
+function matching(items: ReceiptSummary[], raw: string): ReceiptSummary[] {
+  const q = raw.trim();
+  const term = foldArabic(q);
+  if (!term) return items;
+  return items.filter((r) => r.code.toLowerCase().includes(q.toLowerCase()) || String(r.student.code) === q || foldArabic(r.student.name).includes(term));
 }

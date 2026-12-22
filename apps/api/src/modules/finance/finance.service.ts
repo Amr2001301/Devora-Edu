@@ -1,6 +1,7 @@
+import { studentSearchWhere } from '../students/student-search';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { REMINDER_GAP_HOURS, addDays, dayBounds, dayIn, daysLate, isDay, type PaymentMethod } from '@devora/shared';
+import { REMINDER_GAP_HOURS, addDays, dayBounds, dayIn, daysLate, isDay, latinDigits, type PaymentMethod } from '@devora/shared';
 import { Errors } from '../../common/errors/errors';
 import { PrismaService, type TxClient } from '../../common/prisma/prisma.service';
 import { AuditService } from '../../common/audit/audit.service';
@@ -99,6 +100,21 @@ export class FinanceService {
     if (!s) throw Errors.notFound();
     const { branch, ...rest } = s;
     return { ...rest, branchName: branch.name };
+  }
+
+  // ─── payers ────────────────────────────────────────────────
+
+  /** Students matching a name, code or mobile in the caller's branches; an exact code comes first. */
+  async payers(access: CenterAccess, q: string) {
+    const rows = await this.prisma.db.student.findMany({
+      where: { ...branchScope(access), ...studentSearchWhere(q) },
+      orderBy: [{ active: 'desc' }, { nameSearch: 'asc' }, { code: 'asc' }],
+      take: 20,
+      select: { id: true, code: true, name: true, grade: true, active: true, branch: { select: { name: true } } },
+    });
+    const code = Number(latinDigits(q.trim()));
+    const items = rows.map(({ branch, ...s }) => ({ ...s, branchName: branch.name }));
+    return [...items.filter((s) => s.code === code), ...items.filter((s) => s.code !== code)].slice(0, 8);
   }
 
   // ─── dues ──────────────────────────────────────────────────
@@ -217,6 +233,16 @@ export class FinanceService {
       totals: { count: valid.length, amount: valid.reduce((a, r) => a + r.amount, 0), byMethod, voided: rows.length - valid.length },
       truncated: rows.length === 1000,
     };
+  }
+
+  /** The receipts list for a file download; the export itself is audited (who, which period, how many). */
+  async exportReceipts(access: CenterAccess, q: ListReceiptsQuery) {
+    const list = await this.receipts(access, q);
+    await this.audit.log(this.prisma.db, {
+      action: 'receipts.export', entity: 'Receipt',
+      after: { from: list.from, to: list.to, branchId: q.branchId ?? null, method: q.method ?? null, status: q.status ?? 'all', count: list.items.length },
+    });
+    return list;
   }
 
   /**

@@ -41,7 +41,7 @@ function FormLoader({ id }: { id?: string }) {
   if (state === 'error' || group === 'error') return <LoadError onRetry={() => { void reload(); void loadGroup(); }} />;
   if (state === 'loading' || group === 'loading') return <PageSkeleton />;
   return (
-    <GroupForm group={group ?? undefined} branches={branches} rooms={state.rooms} teachers={state.teachers} booked={bookedOf(state.groups)}
+    <GroupForm fees group={group ?? undefined} branches={branches} rooms={state.rooms} teachers={state.teachers} booked={bookedOf(state.groups)}
       defaultBranchId={branches[0]?.id} actions={groupFormActions} routes={GROUP_ROUTES} />
   );
 }

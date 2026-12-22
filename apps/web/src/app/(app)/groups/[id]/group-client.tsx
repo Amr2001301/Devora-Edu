@@ -41,5 +41,5 @@ function Group({ id }: { id: string }) {
       </Card>
     );
   }
-  return <GroupDetailView key={state.id} group={state} actions={actions} routes={GROUP_ROUTES} canManage={canManage} onChange={setState} />;
+  return <GroupDetailView key={state.id} group={state} actions={actions} routes={GROUP_ROUTES} canManage={canManage} fees onChange={setState} />;
 }

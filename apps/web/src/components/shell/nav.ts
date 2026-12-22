@@ -32,9 +32,9 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: 'groupMoney',
     items: [
-      { id: 'collect', href: '/dev/screens/collect', icon: Wallet, roles: ['OWNER', 'STAFF', 'ACCOUNTANT'] },
-      { id: 'receipts', href: '/dev/screens/receipts', icon: ReceiptText, roles: ['OWNER', 'STAFF', 'ACCOUNTANT'] },
-      { id: 'overdue', href: '/dev/screens/overdue', icon: TriangleAlert, roles: ['OWNER', 'STAFF', 'ACCOUNTANT'] },
+      { id: 'collect', href: '/dev/screens/collect', appHref: '/collect', icon: Wallet, roles: ['OWNER', 'STAFF', 'ACCOUNTANT'] },
+      { id: 'receipts', href: '/dev/screens/receipts', appHref: '/receipts', icon: ReceiptText, roles: ['OWNER', 'STAFF', 'ACCOUNTANT'] },
+      { id: 'overdue', href: '/dev/screens/overdue', appHref: '/overdue', icon: TriangleAlert, roles: ['OWNER', 'STAFF', 'ACCOUNTANT'] },
       { id: 'teachers', href: '#teachers', icon: GraduationCap, roles: ['OWNER', 'ACCOUNTANT', 'TEACHER'] },
     ],
   },

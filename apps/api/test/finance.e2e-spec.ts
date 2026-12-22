@@ -224,6 +224,32 @@ describe('fees, charges & receipts', () => {
       const week = (await api(app).get(`/finance/receipts?from=${addDays(today(), -7)}&to=${today()}`).set(as(accountant)).expect(200)).body;
       expect(week.totals.voided).toBe(2);
     });
+
+    it('exporting receipts is audited: who, which period and filters, how many', async () => {
+      const from = addDays(today(), -7);
+      const out = (await api(app).post('/finance/receipts/export').set(as(accountant)).send({ from, to: today(), status: 'valid' }).expect(200)).body;
+      expect(out.items.length).toBeGreaterThan(0);
+      expect(out.items.every((r: { voided: boolean }) => !r.voided)).toBe(true);
+      const log = await db(() => prismaOf(app).auditLog.findFirstOrThrow({ where: { action: 'receipts.export' }, orderBy: { createdAt: 'desc' } }));
+      expect(log).toMatchObject({ actorUserId: accountant.userId, entity: 'Receipt', after: { from, to: today(), status: 'valid', count: out.items.length } });
+      await api(app).post('/finance/receipts/export').set(as(accountant)).send({ from: today(), to: addDays(today(), -1) }).expect(400);
+      await api(app).post('/finance/receipts/export').set(as(teacher)).send({}).expect(403);
+    });
+  });
+
+  describe('finding who pays', () => {
+    it('by code (first), Arabic-tolerant name, or a guardian mobile; the accountant too; not teachers', async () => {
+      const code = (await dues(s1)).student.code as number;
+      const byCode = (await api(app).get(`/finance/payers?q=${code}`).set(as(accountant)).expect(200)).body;
+      expect(byCode[0]).toMatchObject({ id: s1, code, name: 'يوسف محمود', active: true, branchName: expect.any(String) });
+      const byName = (await api(app).get(`/finance/payers?q=${encodeURIComponent('سلمي')}`).set(as(staff)).expect(200)).body;
+      expect(byName.map((s: { id: string }) => s.id)).toEqual([s2]);
+      const byPhone = (await api(app).get('/finance/payers?q=01033330003').set(as(A.owner)).expect(200)).body;
+      expect(byPhone.map((s: { id: string }) => s.id)).toEqual([s3]);
+      await api(app).get('/finance/payers?q=').set(as(staff)).expect(400);
+      await api(app).get(`/finance/payers?q=${'x'.repeat(61)}`).set(as(staff)).expect(400);
+      await api(app).get(`/finance/payers?q=${code}`).set(as(teacher)).expect(403);
+    });
   });
 
   describe('discounts', () => {
@@ -331,6 +357,8 @@ describe('fees, charges & receipts', () => {
       expect((await api(app).get('/finance/receipts').set(as(desk)).expect(200)).body.items).toEqual([]);
       expect((await api(app).get('/finance/overdue').set(as(desk)).expect(200)).body.items).toEqual([]);
       await api(app).get(`/finance/receipts?branchId=${A.branchId}`).set(as(desk)).expect(404);
+      expect((await api(app).get('/finance/payers?q=01033330001').set(as(desk)).expect(200)).body).toEqual([]);
+      expect((await api(app).post('/finance/receipts/export').set(as(desk)).send({}).expect(200)).body.items).toEqual([]);
     });
 
     it('center B can never reach center A money, even with A ids', async () => {
@@ -344,6 +372,8 @@ describe('fees, charges & receipts', () => {
       await api(app).post('/finance/receipts').set(as(B.owner, B)).send({ studentId: s1, method: 'CASH', lines: [{ chargeId: c.id, amount: 1 }] }).expect(404);
       expect((await api(app).get('/finance/receipts').set(as(B.owner, B)).expect(200)).body.items).toEqual([]);
       expect((await api(app).get('/finance/overdue').set(as(B.owner, B)).expect(200)).body.items).toEqual([]);
+      expect((await api(app).get('/finance/payers?q=01033330001').set(as(B.owner, B)).expect(200)).body).toEqual([]);
+      expect((await api(app).post('/finance/receipts/export').set(as(B.owner, B)).send({}).expect(200)).body.items).toEqual([]);
       expect(await db(() => prismaOf(app).receipt.findFirst({ where: { voidedAt: { not: null }, voidReason: 'محاولة' } }))).toBeNull();
     });
   });

@@ -17,6 +17,8 @@ describe('BFF rules', () => {
       [['groups']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'activate']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'deactivate']],
       [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'students']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']],
       [['attendance', 'day']], [['attendance', 'session']], [['attendance', 'session', 'code']], [['attendance', 'students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']],
+      [['finance', 'payers']], [['finance', 'overdue']], [['finance', 'receipts']], [['finance', 'receipts', 'export']], [['finance', 'receipts', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']], [['finance', 'receipts', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'void']],
+      [['finance', 'students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'dues']], [['finance', 'students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'remind']], [['finance', 'charges', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'discount']],
     ])('allows %j', (seg) => expect(isProxyAllowed(seg)).toBe(true));
 
     it.each([
@@ -27,6 +29,7 @@ describe('BFF rules', () => {
       [['groups', 'export']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'delete']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'students', 'x']], [['groups', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'slots']],
       [['guardians']], [['guardians', 'lookup', 'all']], [['guardians', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'students']],
       [['attendance']], [['attendance', 'sessions']], [['attendance', 'session', 'x']], [['attendance', 'students']], [['attendance', 'students', 'not-a-uuid']], [['attendance', 'students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'export']],
+      [['finance']], [['finance', 'charges']], [['finance', 'receipts', 'not-a-uuid']], [['finance', 'receipts', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'delete']], [['finance', 'students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']], [['finance', 'students', '3f1c1d2e-1111-4a2b-8c3d-123456789abc', 'dues', 'x']], [['finance', 'charges', '3f1c1d2e-1111-4a2b-8c3d-123456789abc']], [['finance', 'receipts', 'export', 'x']],
     ])('refuses %j', (seg) => expect(isProxyAllowed(seg)).toBe(false));
   });
 

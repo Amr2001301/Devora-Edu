@@ -74,3 +74,9 @@ export class OverdueQuery {
   @IsOptional() @IsUUID('4')
   groupId?: string;
 }
+
+export class PayersQuery {
+  /** Name, code or mobile. */
+  @IsString() @MinLength(1) @MaxLength(60)
+  q!: string;
+}

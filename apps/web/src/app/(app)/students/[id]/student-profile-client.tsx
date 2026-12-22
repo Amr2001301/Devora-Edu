@@ -11,6 +11,8 @@ import { STUDENT_ROUTES, fetchStudent, profileActions } from '../students-api';
 import { GROUP_ROUTES, studentGroupActions } from '../../groups/groups-api';
 import { ATTENDANCE_ROUTES, fetchStudentMonth } from '../../attendance/attendance-api';
 import { useCenterClock } from '../../attendance/use-center-clock';
+import { useCanCollect } from '../../finance/finance-access';
+import { FINANCE_ROUTES, fetchDues } from '../../finance/finance-api';
 
 const ROUTES = { ...STUDENT_ROUTES, group: GROUP_ROUTES.detail, session: ATTENDANCE_ROUTES.session };
 
@@ -24,12 +26,14 @@ export function StudentProfileClient({ id }: { id: string }) {
   const [state, setState] = useState<{ kind: 'loading' } | { kind: 'notfound' } | { kind: 'error' } | { kind: 'ready'; student: StudentDetail }>(
     valid ? { kind: 'loading' } : { kind: 'notfound' },
   );
+  const canCollect = useCanCollect();
   const thisMonth = useCenterClock().today.slice(0, 7);
   const actions = useMemo(() => ({
     ...profileActions(id),
     groups: studentGroupActions(id),
     attendance: { month: (m: string) => fetchStudentMonth(id, m), thisMonth },
-  }), [id, thisMonth]);
+    ...(canCollect ? { dues: { load: () => fetchDues(id), routes: FINANCE_ROUTES } } : {}),
+  }), [id, thisMonth, canCollect]);
 
   const load = useCallback(async () => {
     if (!valid) return;

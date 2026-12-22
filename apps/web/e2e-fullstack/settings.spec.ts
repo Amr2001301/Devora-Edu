@@ -372,7 +372,7 @@ test.describe('signed in', () => {
     await page.getByLabel(/^المرحلة/).selectOption('SECONDARY_3');
     await page.getByLabel(/^المدرس/).selectOption({ label: 'سامح جرجس' });
     await page.getByLabel(/^اليوم/).selectOption({ label: 'السبت' });
-    await page.getByLabel(/^من/).fill('16:00');
+    await page.getByRole('textbox', { name: 'من', exact: true }).fill('16:00');
     await page.getByLabel(/^لحد/).fill('17:30');
     await page.getByLabel(/^القاعة/).selectOption({ label: 'قاعة المجموعات (20)' });
     await page.getByLabel(/^اسم المجموعة/).fill('فيزياء 3ث — السبت 4م');
@@ -388,11 +388,11 @@ test.describe('signed in', () => {
     await page.getByLabel(/^المرحلة/).selectOption('PREP_2');
     await page.getByLabel(/^المدرس/).selectOption({ label: 'سامح جرجس' });
     await page.getByLabel(/^اليوم/).selectOption({ label: 'السبت' });
-    await page.getByLabel(/^من/).fill('17:00');
+    await page.getByRole('textbox', { name: 'من', exact: true }).fill('17:00');
     await page.getByLabel(/^لحد/).fill('18:00');
     await page.getByLabel(/^القاعة/).selectOption({ label: 'قاعة المجموعات (20)' });
     await expect(page.getByText(/قاعة المجموعات محجوزة لـ"فيزياء 3ث — السبت 4م"/)).toBeVisible();
-    await page.getByLabel(/^من/).fill('18:00');
+    await page.getByRole('textbox', { name: 'من', exact: true }).fill('18:00');
     await page.getByLabel(/^لحد/).fill('19:00');
     await expect(page.getByText(/^القاعة والمدرس فاضيين ·/)).toBeVisible();
     await page.getByLabel(/^اسم المجموعة/).fill('كيمياء 2ع — السبت 6م');
@@ -555,6 +555,110 @@ test.describe('signed in', () => {
     await expect(page.getByRole('status').filter({ hasText: S.saved })).toBeVisible();
     await page.reload();
     await expect(page.getByLabel(ar.settings.absenceDelay)).toHaveValue('30');
+  });
+
+  test('fees: price a group, enroll, collect (cash, then a wallet by code), print, void, export — all on the real API', async ({ page }) => {
+    const FN = ar.finance, G = ar.group;
+    const bff = <T,>(path: string, method = 'GET', body?: unknown) => page.evaluate(async ({ path, method, body }) => {
+      const res = await fetch(`/api/v1/${path}`, { method, headers: { 'Content-Type': 'application/json', 'X-Devora-Request': '1' }, body: body ? JSON.stringify(body) : undefined });
+      return { status: res.status, data: await res.json().catch(() => null) };
+    }, { path, method, body }) as Promise<{ status: number; data: T }>;
+
+    // A group to price, and a student to enroll once it has a price.
+    const branches = await bff<{ id: string; name: string }[]>('branches');
+    const main = branches.data.find((b) => b.name === 'الفرع الرئيسي')!;
+    const rooms = await bff<{ id: string; name: string; branchId: string }[]>('rooms');
+    const room = rooms.data.find((r) => r.name === 'قاعة المجموعات' && r.branchId === main.id)!;
+    const members = await bff<{ id: string; roles: string[]; active: boolean }[]>('members');
+    const teacher = members.data.find((m) => m.active && m.roles.includes('TEACHER'))!;
+    const groupName = 'عربي 3ث — مجموعة الأحد';
+    const group = await bff<{ id: string }>('groups', 'POST', {
+      name: groupName, subject: 'عربي', grade: 'SECONDARY_3', capacity: 10, branchId: main.id, teacherId: teacher.id,
+      slots: [{ weekday: 0, startMin: 20 * 60, endMin: 21 * 60, roomId: room.id }],
+    });
+    expect(group.status).toBe(201);
+    const student = await bff<{ id: string; code: number }>('students', 'POST', {
+      name: 'هنا وليد السيد', grade: 'SECONDARY_3', branchId: main.id, consent: true, guardians: [{ name: 'وليد السيد', phone: '01020004001', relation: 'FATHER' }],
+    });
+    expect(student.status).toBe(201);
+
+    // The price is set in the real group form and shows on the group page.
+    await page.goto(`/groups/${group.data.id}/edit`);
+    await page.getByRole('radio', { name: new RegExp(`^${FN.feeMONTHLY}`) }).check();
+    await page.getByRole('button', { name: G.saveChanges }).click();
+    await expect(page.getByText(FN.feeRequired)).toBeVisible();
+    await page.getByLabel(new RegExp(`^${FN.feeAmountMONTHLY}`)).fill('300');
+    await page.getByRole('button', { name: G.saveChanges }).click();
+    await expect(page).toHaveURL(new RegExp(`/groups/${group.data.id}$`));
+    await expect(page.getByRole('heading', { level: 1, name: groupName })).toBeVisible();
+    await expect(page.getByText(/300\s*ج\.م/).first()).toBeVisible();
+
+    // Enrolling owes this month; the profile shows it and leads to collecting.
+    expect((await bff(`groups/${group.data.id}/students`, 'POST', { studentId: student.data.id })).status).toBe(201);
+    await page.goto(`/students/${student.data.id}`);
+    const fees = page.getByRole('region', { name: FN.profileTitle });
+    await expect(fees).toContainText(/300\s*ج\.م/);
+    await fees.getByRole('link', { name: ar.money.collect }).click();
+    await expect(page).toHaveURL(new RegExp(`/collect\\?student=${student.data.id}$`));
+    await expect(page.getByRole('heading', { name: 'هنا وليد السيد' })).toBeVisible();
+
+    // A partial cash payment, confirmed, then its receipt.
+    const amount = page.getByLabel(FN.payAmount);
+    await expect(amount).toHaveValue('300');
+    await amount.fill('100');
+    await page.getByRole('button', { name: /^تحصيل / }).last().click();
+    await page.getByRole('dialog').getByRole('button', { name: C.confirm }).click();
+    await expect(page.getByRole('heading', { name: /^اتحصّل 100/ })).toBeVisible();
+    await expect(amount).toHaveValue('200');
+
+    // The rest by wallet, finding the student by code + Enter.
+    await page.getByRole('button', { name: FN.next }).click();
+    const search = page.getByRole('searchbox', { name: FN.findStudent });
+    await search.fill(String(student.data.code));
+    await search.press('Enter');
+    await expect(page.getByRole('heading', { name: 'هنا وليد السيد' })).toBeVisible();
+    await page.getByRole('radio', { name: FN.methodWALLET }).check({ force: true });
+    await page.getByLabel(new RegExp(`^${FN.reference}`)).fill('VF-55102');
+    await page.getByRole('button', { name: /^تحصيل / }).last().click();
+    await page.getByRole('dialog').getByRole('button', { name: C.confirm }).click();
+    await expect(page.getByRole('heading', { name: /^اتحصّل 200/ })).toBeVisible();
+    await page.getByRole('link', { name: FN.print }).click();
+    await expect(page).toHaveURL(/\/receipts\/[0-9a-f-]{36}\?print=1$/);
+    await expect(page.getByText('VF-55102')).toBeVisible();
+
+    // Today's receipts: both, 300 collected, 100 cash, 200 digital.
+    await page.goto('/receipts');
+    await expect(page.getByRole('row').filter({ hasText: 'هنا وليد السيد' })).toHaveCount(2);
+    await expect(page.locator('dl').getByText(/300\s*ج\.م/).first()).toBeVisible();
+
+    // Void the cash one (the owner may), with a reason; it stays listed, marked, and is no longer counted.
+    await page.getByRole('row').filter({ hasText: 'هنا وليد السيد' }).filter({ hasText: 'كاش' }).getByRole('link').first().click();
+    await page.getByRole('button', { name: FN.voidCta }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel(new RegExp(`^${ar.money.voidReason}`)).fill('اتسجّل بالغلط');
+    await dialog.getByRole('button', { name: FN.voidCta }).click();
+    await expect(page.getByText(FN.voidedBanner)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(FN.voidedBanner)).toBeVisible();
+    await expect(page.getByText('اتسجّل بالغلط', { exact: false })).toBeVisible();
+
+    // The student owes the 100 again.
+    const dues = await bff<{ totals: { due: number } }>(`finance/students/${student.data.id}/dues`);
+    expect(dues.data.totals.due).toBe(10000);
+
+    // Export goes through the API (which audits it) and downloads a file with both receipts.
+    await page.goto('/receipts');
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: C.export }).click();
+    const file = await (await download).path();
+    const csv = (await import('node:fs')).readFileSync(file!, 'utf8');
+    expect(csv.split('\n').filter((l) => l.includes('هنا وليد السيد'))).toHaveLength(2);
+    expect(csv).toContain('VF-55102');
+
+    // Nothing is overdue yet (this month is due today).
+    await page.getByRole('link', { name: ar.nav.overdue }).first().click();
+    await expect(page).toHaveURL(/\/overdue$/);
+    await expect(page.getByText(FN.emptyOverdue)).toBeVisible();
   });
 
   test('the BFF refuses cross-site and non-allow-listed calls', async ({ page, request }) => {

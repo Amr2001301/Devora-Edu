@@ -21,7 +21,8 @@ export function OverdueView({ load, actions, routes, branches, groups, now, time
   actions: OverdueActions;
   routes: FinanceRoutes;
   branches: { id: string; name: string }[];
-  groups: { id: string; name: string }[];
+  /** Group filter options; left out, the groups that have arrears (from the unfiltered list). */
+  groups?: { id: string; name: string }[];
   /** The current moment (ISO), so "reminded recently" matches the API's window. */
   now: string;
   timezone: string;
@@ -35,12 +36,18 @@ export function OverdueView({ load, actions, routes, branches, groups, now, time
   const [reload, setReload] = useState(0);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  const [seenGroups, setSeenGroups] = useState<Map<string, string>>(new Map());
+  const groupOptions = groups ?? [...seenGroups].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, locale));
 
   useEffect(() => {
     let live = true;
     void load(filter).then((r) => {
       if (!live) return;
-      if (r.ok) { setData(r.data); setFailed(false); } else setFailed(true);
+      if (r.ok) {
+        setData(r.data);
+        setFailed(false);
+        if (!filter.groupId) setSeenGroups(new Map(r.data.items.flatMap((i) => i.groups).map((g) => [g.id, g.name])));
+      } else setFailed(true);
     });
     return () => { live = false; };
   }, [filter, load, reload]);
@@ -136,7 +143,7 @@ export function OverdueView({ load, actions, routes, branches, groups, now, time
             <Input label={t.finance.searchOverdue} hideLabel type="search" placeholder={t.finance.searchOverdue} iconStart={<Search />}
               className="w-full sm:min-w-60 sm:max-w-sm sm:flex-1" value={q} onChange={(e) => setQ(e.target.value)} />
             <Select label={t.finance.colGroups} className="min-w-0 flex-1 sm:w-56 sm:flex-none [&>label]:sr-only" value={filter.groupId ?? ''} placeholder={t.finance.groupAll}
-              options={groups.map((g) => ({ value: g.id, label: g.name }))} onChange={(e) => setFilter((x) => ({ ...x, groupId: e.target.value || undefined }))} />
+              options={groupOptions.map((g) => ({ value: g.id, label: g.name }))} onChange={(e) => setFilter((x) => ({ ...x, groupId: e.target.value || undefined }))} />
             {branches.length > 1 && (
               <Select label={t.student.branch} className="min-w-0 flex-1 sm:w-48 sm:flex-none [&>label]:sr-only" value={filter.branchId ?? ''} placeholder={t.student.all}
                 options={branches.map((b) => ({ value: b.id, label: b.name }))} onChange={(e) => setFilter((x) => ({ ...x, branchId: e.target.value || undefined }))} />

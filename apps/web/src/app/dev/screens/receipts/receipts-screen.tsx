@@ -22,7 +22,7 @@ export function ReceiptsScreen({ as, state, from, to }: { as?: string; state?: s
   }, [store, state]);
   return (
     <ScreenFrame mobileTitle={t.nav.receipts}>
-      <ReceiptsView today={store.today} timezone={MOCK_TIMEZONE} initialQuery={from ? { from, to: to ?? from } : undefined} load={load}
+      <ReceiptsView today={store.today} timezone={MOCK_TIMEZONE} initialQuery={from ? { from, to: to ?? from } : undefined} load={load} exportList={load}
         routes={devFinanceRoutes(role)} branches={devFinanceBranches(role)} />
     </ScreenFrame>
   );
