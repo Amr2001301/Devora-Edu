@@ -62,8 +62,8 @@ export function SectionCard({ title, description, icon, trailing, padded = true,
 }) {
   return (
     <section id={id} aria-label={title} className={cn('surface min-w-0 overflow-hidden rounded-2xl', className)}>
-      <header className={cn('flex items-start justify-between gap-3 px-5 pt-5 sm:px-6', padded ? 'pb-1' : 'border-b border-line pb-4')}>
-        <div className="flex min-w-0 items-center gap-3">
+      <header className={cn('flex flex-wrap items-start justify-between gap-3 px-5 pt-5 sm:px-6', padded ? 'pb-1' : 'border-b border-line pb-4')}>
+        <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
           {icon && (
             <span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-accent/40 text-accent-strong [&>svg]:size-4">
               {icon}

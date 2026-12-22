@@ -10,6 +10,7 @@ import { telHref, whatsappHref } from '@/lib/contact';
 import { cn } from '@/lib/cn';
 import { StudentGroupsCard } from './student-groups';
 import { StudentAttendanceCard } from '@/components/attendance/student-attendance';
+import { StudentDuesCard } from '@/components/finance/student-dues';
 import { ChipRadios, ContactButtons, RELATIONS, StudentCode, useGradeLabel, useGradeOptions, useGuardianLookup, useRelationLabel } from './common';
 import type { ProfileActions, Result, StudentBranch, StudentDetail, StudentGuardian, StudentRoutes } from './types';
 
@@ -149,6 +150,7 @@ export function StudentProfile({ student, branches, actions, routes, onChange }:
 
           {actions.groups && routes.group && <StudentGroupsCard student={s} actions={actions.groups} groupHref={routes.group} onChange={onChange} />}
 
+          {actions.dues && <StudentDuesCard load={actions.dues.load} routes={actions.dues.routes} />}
           {actions.attendance && <StudentAttendanceCard load={actions.attendance.month} thisMonth={actions.attendance.thisMonth} sessionHref={routes.session} />}
 
           <SectionCard icon={<IdCard />} title={t.student.details} description={t.student.detailsBody} padded={false}

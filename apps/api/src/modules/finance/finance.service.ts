@@ -19,6 +19,7 @@ const chargeSelect = {
   id: true, kind: true, groupId: true, branchId: true, studentId: true, period: true, installmentNo: true, installmentOf: true,
   dueDate: true, amount: true, discount: true, discountReason: true, cancelledAt: true, cancelReason: true,
   group: { select: { name: true, subject: true } },
+  branch: { select: { name: true } },
   session: { select: { date: true, startMin: true } },
 } satisfies Prisma.ChargeSelect;
 
@@ -65,7 +66,7 @@ export class FinanceService {
     const dueDate = asDay(c.dueDate);
     const remaining = c.cancelledAt ? 0 : c.amount - c.discount - paid;
     return {
-      id: c.id, kind: c.kind, groupId: c.groupId, groupName: c.group.name, subject: c.group.subject, branchId: c.branchId,
+      id: c.id, kind: c.kind, groupId: c.groupId, groupName: c.group.name, subject: c.group.subject, branchId: c.branchId, branchName: c.branch.name,
       period: c.period, installmentNo: c.installmentNo, installmentOf: c.installmentOf,
       sessionDate: c.session ? asDay(c.session.date) : null, sessionStartMin: c.session?.startMin ?? null,
       dueDate, amount: c.amount, discount: c.discount, discountReason: c.discountReason, paid, remaining,

@@ -80,13 +80,6 @@ export const TODAY_SESSIONS: MockSession[] = [
 export const CENTER = { name: 'سنتر النخبة التعليمي', branches: [{ id: 'b1', name: 'فرع مدينة نصر' }, { id: 'b2', name: 'فرع المعادي' }] };
 export const CURRENT_USER = { name: 'هبة عادل', role: { ar: 'سكرتارية', en: 'Front desk' } };
 
-export interface DueItem { id: string; label: L; amount: number; overdue: boolean }
-export const DUE_ITEMS: DueItem[] = [
-  { id: 'd1', label: { ar: 'فيزياء — شهر نوفمبر', en: 'Physics — November' }, amount: 35000, overdue: true },
-  { id: 'd2', label: { ar: 'فيزياء — شهر ديسمبر', en: 'Physics — December' }, amount: 35000, overdue: false },
-  { id: 'd3', label: { ar: 'مذكرة المراجعة النهائية', en: 'Final revision booklet' }, amount: 12000, overdue: false },
-];
-
 export const KPIS = {
   collectedToday: 1845000, collectedYesterday: 1520000, receiptsToday: 42, absencesToday: 7, overdueStudents: 23, overdueTotal: 1260000,
   attendanceRate: 0.87, activeStudents: 412, newThisMonth: 18,

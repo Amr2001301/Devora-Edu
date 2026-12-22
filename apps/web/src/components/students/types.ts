@@ -1,3 +1,4 @@
+import type { FinanceRoutes, StudentDues } from '@/components/finance/types';
 import type { MeetingRef, StudentMonth } from '@/components/attendance/types';
 import type { ErrorCode, Grade, GuardianRelation } from '@devora/shared';
 
@@ -123,6 +124,8 @@ export interface ProfileActions {
   groups?: StudentGroupActions;
   /** The month's attendance (slice 6). `thisMonth` is the center's current YYYY-MM. */
   attendance?: { month: (month: string) => Promise<Result<StudentMonth>>; thisMonth: string };
+  /** Fees (slice 7). The profile shows its fees card only when this is given. */
+  dues?: { load: () => Promise<Result<StudentDues>>; routes: FinanceRoutes };
 }
 
 export interface StudentGroupActions {

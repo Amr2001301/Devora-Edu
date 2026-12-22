@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/shell/app-shell';
 import { Button, FormLayout, FormSection, IconButton, Input, Kbd, Select, buttonClass, useToast, type FormStep } from '@/components/ui';
 import { useGradeLabel, useGradeOptions } from '@/components/students/common';
 import { cn } from '@/lib/cn';
+import { FeeFields, feeDraftOf, feeOf, useFeeLine } from '@/components/finance/common';
 import { useConflictText, useWeekdayLabel } from './common';
 import type { ConflictInfo, GroupBranch, GroupDetail, GroupFormActions, GroupInput, GroupRoutes, RoomOption, TeacherOption } from './types';
 
@@ -26,7 +27,7 @@ const draft = (p: Partial<SlotDraft> = {}): SlotDraft => ({ key: ++keySeq, weekd
  * weekly times (live room/teacher clash check against `booked`, the API re-checks on save), size.
  * Pure view; `booked` is every active group's slots the user may see.
  */
-export function GroupForm({ group, branches, rooms, teachers, booked, defaultBranchId, actions, routes }: {
+export function GroupForm({ group, branches, rooms, teachers, booked, defaultBranchId, actions, routes, fees = false }: {
   group?: GroupDetail;
   branches: GroupBranch[];
   rooms: RoomOption[];
@@ -35,6 +36,8 @@ export function GroupForm({ group, branches, rooms, teachers, booked, defaultBra
   defaultBranchId?: string;
   actions: GroupFormActions;
   routes: GroupRoutes;
+  /** Show the price step (slice 7; on once its wireframes are approved). */
+  fees?: boolean;
 }) {
   const { t, f, num, time, locale } = usePrefs();
   const router = useRouter();
@@ -55,6 +58,7 @@ export function GroupForm({ group, branches, rooms, teachers, booked, defaultBra
   const [capacity, setCapacity] = useState(group ? String(group.capacity) : '');
   const [slots, setSlots] = useState<SlotDraft[]>(() =>
     group ? group.slots.map((s) => draft({ weekday: String(s.weekday), start: minutesToHhmm(s.startMin), end: minutesToHhmm(s.endMin), roomId: s.roomId })) : [draft()]);
+  const [fee, setFee] = useState(() => feeDraftOf(group));
   const [errors, setErrors] = useState<Errors>({});
   const [serverConflicts, setServerConflicts] = useState<ConflictInfo[]>([]);
   const [busy, setBusy] = useState(false);
@@ -118,6 +122,8 @@ export function GroupForm({ group, branches, rooms, teachers, booked, defaultBra
     else if (!branchTeachers.some((x) => x.id === teacherId)) e.teacherId = t.group.teacherNotInBranch;
     if (!Number.isInteger(cap) || cap < 1 || cap > 1000) e.capacity = t.group.capacityInvalid;
     else if (group && cap < group.enrolled) e.capacity = f(t.group.capacityBelow, { count: num(group.enrolled) });
+    const fp = feeOf(fee);
+    if (fees && !fp.ok) e.fee = t.finance[fp.error];
     parsed.forEach((p, i) => {
       if (p.weekday < 0 || !validSlot(p)) e[`slots.${i}.time`] = t.group.slotInvalid;
       else if (overlaps.has(i)) e[`slots.${i}.time`] = t.group.slotOverlap;
@@ -135,7 +141,8 @@ export function GroupForm({ group, branches, rooms, teachers, booked, defaultBra
       if (live.length && !Object.values(e).some(Boolean)) show({ tone: 'error', title: t.group.fixSchedule });
       return;
     }
-    const input: GroupInput = { name: name.trim(), subject: subject.trim(), grade: grade as Grade, branchId, teacherId, capacity: cap, slots: parsed };
+    const fp = feeOf(fee);
+    const input: GroupInput = { name: name.trim(), subject: subject.trim(), grade: grade as Grade, branchId, teacherId, capacity: cap, slots: parsed, ...(fees && fp.ok ? fp.fee : {}) };
     setBusy(true);
     const r = group ? await actions.update(group.id, input) : await actions.create(input);
     setBusy(false);
@@ -154,6 +161,7 @@ export function GroupForm({ group, branches, rooms, teachers, booked, defaultBra
       if (k === 'name') fe.name = translateError('NAME_TAKEN', locale);
       else if (k === 'teacherId') fe.teacherId = t.group.teacherNotInBranch;
       else if (k === 'capacity') fe.capacity = f(t.group.capacityBelow, { count: num(Number(r.details?.enrolled ?? group?.enrolled ?? 0)) });
+      else if (k === 'feeAmount') fe.fee = t.finance.feeRequired;
       else if (/^slots\.\d+\.roomId$/.test(k)) fe[k] = t.group.roomInvalid;
       else if (/^slots\.\d+\.time$/.test(k)) fe[k] = r.fields![k]?.[0] === 'overlap' ? t.group.slotOverlap : t.group.slotInvalid;
     }
@@ -173,10 +181,14 @@ export function GroupForm({ group, branches, rooms, teachers, booked, defaultBra
   const scheduleDone = parsed.every((p, i) => p.weekday >= 0 && validSlot(p) && !overlaps.has(i) && branchRooms.some((r) => r.id === p.roomId)) && conflicts.length === 0;
   const capacityDone = Number.isInteger(cap) && cap >= 1 && cap <= 1000;
   const teacherName = teachers.find((x) => x.id === teacherId)?.name;
+  const feeParsed = feeOf(fee);
+  const feeLine = useFeeLine();
+  const feeChanged = !!group && feeParsed.ok && (feeParsed.fee.feeType !== group.feeType || feeParsed.fee.feeAmount !== group.feeAmount || feeParsed.fee.installments !== group.installments);
   const steps: FormStep[] = [
     { id: 'basics', num: '01', label: t.group.stepBasics, sub: basicsDone ? `${subject.trim()} · ${teacherName}` : t.group.stepBasicsSub, done: basicsDone },
     { id: 'schedule', num: '02', label: t.group.stepSchedule, sub: scheduleDone ? days.map(dayLabel).join('، ') : t.group.stepScheduleSub, done: scheduleDone },
     { id: 'capacity', num: '03', label: t.group.stepCapacity, sub: capacityDone ? f(t.groups.seats, { enrolled: num(group?.enrolled ?? 0), capacity: num(cap) }) : t.group.stepCapacitySub, done: capacityDone },
+    ...(!fees ? [] : [{ id: 'fee', num: '04', label: t.finance.feeTitle, sub: feeParsed.ok ? feeLine(feeParsed.fee) : t.finance.feeBody, done: feeParsed.ok && (!!fee.feeType || !!group) }]),
   ];
   const title = group ? f(t.group.editTitle, { name: group.name }) : t.group.newTitle;
   const crumbs = group
@@ -284,6 +296,13 @@ export function GroupForm({ group, branches, rooms, teachers, booked, defaultBra
               </p>
             )}
           </FormSection>
+
+          {fees && (
+            <FormSection id="fee" num="04" title={t.finance.feeTitle} description={t.finance.feeBody} invalid={!!errors.fee}>
+              <FeeFields value={fee} error={errors.fee} changed={feeChanged}
+                onChange={(d) => { setFee(d); setErrors((x) => ({ ...x, fee: undefined })); }} />
+            </FormSection>
+          )}
         </FormLayout>
 
         <div role="region" aria-label={group ? t.group.saveChanges : t.group.save} className="glass fixed inset-x-0 bottom-0 z-20 border-t border-line max-md:pb-[env(safe-area-inset-bottom)] md:start-19 lg:start-68">

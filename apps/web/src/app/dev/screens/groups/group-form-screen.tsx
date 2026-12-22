@@ -16,7 +16,7 @@ export function GroupFormScreen({ id }: { id?: string }) {
   const actions = useMemo<GroupFormActions>(() => ({ create: (d) => store.create(d), update: (gid, d) => store.update(gid, d) }), [store]);
   return (
     <ScreenFrame mobileTitle={group?.name ?? t.group.newTitle}>
-      <GroupForm group={group} branches={GROUP_BRANCHES} rooms={GROUP_ROOMS} teachers={GROUP_TEACHERS} booked={store.booked()} defaultBranchId="b1" actions={actions} routes={DEV_GROUP_ROUTES} />
+      <GroupForm group={group} branches={GROUP_BRANCHES} rooms={GROUP_ROOMS} teachers={GROUP_TEACHERS} booked={store.booked()} defaultBranchId="b1" actions={actions} routes={DEV_GROUP_ROUTES} fees />
     </ScreenFrame>
   );
 }

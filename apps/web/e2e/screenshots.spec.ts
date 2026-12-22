@@ -12,7 +12,7 @@ test.skip(!process.env.SCREENSHOTS, 'set SCREENSHOTS=1');
 test.describe.configure({ mode: 'parallel' });
 
 // Sub-screens reviewed in all 8 combos too: [file prefix, path].
-const VARIANTS: [string, string][] = [...SCREENS.map((s): [string, string] => [s, s]), ['settings-team', 'settings?tab=team'], ['student-profile', 'students/s1'], ['student-new', 'students/new'], ['groups', 'groups'], ['group-schedule', 'groups/schedule'], ['group-new', 'groups/new'], ['group', 'groups/g1'], ['attendance-sheet', 'attendance/g4?date=2026-12-21&start=900'], ['attendance-take', 'attendance/g5?date=2026-12-21&start=1020']];
+const VARIANTS: [string, string][] = [...SCREENS.map((s): [string, string] => [s, s]), ['settings-team', 'settings?tab=team'], ['student-profile', 'students/s1'], ['student-new', 'students/new'], ['groups', 'groups'], ['group-schedule', 'groups/schedule'], ['group-new', 'groups/new'], ['group', 'groups/g1'], ['attendance-sheet', 'attendance/g4?date=2026-12-21&start=900'], ['attendance-take', 'attendance/g5?date=2026-12-21&start=1020'], ['collect-student', 'collect?student=s1'], ['receipts', 'receipts'], ['receipt', 'receipts/r-b1-1050'], ['overdue', 'overdue']];
 
 for (const [screen, path] of VARIANTS) {
   for (const locale of LOCALES) {
@@ -46,6 +46,16 @@ const EXTRA: [string, string][] = [
   ['attendance-owner-past', '/dev/screens/attendance/g3?date=2026-12-20&start=1080'],
   ['attendance-notfound', '/dev/screens/attendance/g9?date=2026-12-21&start=900'],
   ['collect-nothing-due', '/dev/screens/collect?state=empty'],
+  ['collect-staff', '/dev/screens/collect?student=s1&as=staff'],
+  ['receipts-empty', '/dev/screens/receipts?state=empty'],
+  ['receipts-error', '/dev/screens/receipts?state=error'],
+  ['receipts-staff', '/dev/screens/receipts?as=staff'],
+  ['receipt-valid-staff', '/dev/screens/receipts/r-b1-1049?as=staff'],
+  ['receipt-old-staff', '/dev/screens/receipts/r-b1-1045?as=staff'],
+  ['receipts-month', '/dev/screens/receipts?from=2026-12-01&to=2026-12-21'],
+  ['overdue-empty', '/dev/screens/overdue?state=empty'],
+  ['overdue-loading', '/dev/screens/overdue?state=loading'],
+  ['overdue-staff', '/dev/screens/overdue?as=staff'],
   ['login-error', '/dev/screens/login?state=error'],
   ['settings-center', '/dev/screens/settings?tab=general'],
   ['settings-plan', '/dev/screens/settings?tab=plan'],

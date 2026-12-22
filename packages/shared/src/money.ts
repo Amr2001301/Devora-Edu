@@ -34,3 +34,14 @@ export function formatMoney(
   const body = locale === 'ar' ? `${num} ج.م` : `${num} EGP`;
   return toNumerals(negative ? `-${body}` : body, numerals);
 }
+
+/**
+ * Reads what a person typed as pounds ("1,250", "1250.5", "١٢٥٠") into piasters.
+ * null for anything that is not a non-negative amount with at most two decimals.
+ */
+export function parseMoney(text: string): Piasters | null {
+  const s = text.trim().replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[٫]/g, '.').replace(/[,،\s]/g, '');
+  const m = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(s);
+  if (!m) return null;
+  return Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
+}

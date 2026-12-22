@@ -213,3 +213,11 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-skeleton, .animate-enter { animation: none; }
 }
+
+/* Printing a receipt: only the element marked .print-area is printed, on white, at the top of the page. */
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; inset-inline: 0; top: 0; box-shadow: none; border: 0; }
+  .print-hide { display: none !important; }
+}

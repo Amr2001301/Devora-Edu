@@ -41,7 +41,7 @@ export function Tabs({ items, value, onChange, label, panel, variant = 'pill' }:
   }
 
   return (
-    <div>
+    <div className="min-w-0 max-w-full">
       <div
         role="tablist"
         aria-label={label}

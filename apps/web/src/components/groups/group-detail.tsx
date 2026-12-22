@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Armchair, CalendarDays, CalendarRange, CirclePause, Clock3, Eye, GraduationCap, MapPin, Pencil, Power, Search, UserMinus, UserPlus, Users } from 'lucide-react';
+import { Armchair, CalendarDays, CalendarRange, CirclePause, Clock3, Eye, GraduationCap, MapPin, Pencil, Power, Search, UserMinus, UserPlus, Users, Wallet } from 'lucide-react';
 import { translateError } from '@devora/shared';
 import { usePrefs } from '@/components/providers';
 import { AttentionBar, Avatar, Breadcrumbs, Button, IconButton, Input, KpiCard, Modal, Pill, SectionCard, Spinner, buttonClass, useToast } from '@/components/ui';
@@ -17,10 +17,12 @@ type Dialog = { kind: 'add' } | { kind: 'remove'; student: GroupStudent } | { ki
  * W17 — group page (Detail template): hero with subject, grade, teacher and status; KPI strip; students
  * (add by name/code, remove keeps history); weekly times. Teachers get the same page read-only. Pure view.
  */
-export function GroupDetailView({ group: g, actions, routes, canManage = true, onChange }: {
+export function GroupDetailView({ group: g, actions, routes, canManage = true, onChange, fees = false }: {
   group: GroupDetail; actions: GroupDetailActions; routes: GroupRoutes; canManage?: boolean; onChange: (g: GroupDetail) => void;
+  /** Show the price (slice 7, managers only: teachers see no money). */
+  fees?: boolean;
 }) {
-  const { t, f, num, date, locale } = usePrefs();
+  const { t, f, num, date, locale, money } = usePrefs();
   const { show } = useToast();
   const gradeLabel = useGradeLabel();
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -89,7 +91,10 @@ export function GroupDetailView({ group: g, actions, routes, canManage = true, o
           line={level === 'full' ? t.groups.full : level === 'almost' ? t.groups.almostFull : f(t.groups.seatsLeft, { count: num(g.capacity - g.enrolled) })} />
         <KpiCard icon={<Clock3 />} label={t.group.kpiSessions} value={num(g.slots.length)} line={f(t.group.kpiSessionsLine, { hours: num(hours) })} />
         <KpiCard icon={<Armchair />} label={t.group.kpiFree} value={num(Math.max(0, g.capacity - g.enrolled))} line={f(t.group.kpiFreeLine, { capacity: num(g.capacity) })} />
-        <KpiCard icon={<CalendarDays />} label={t.student.kpiSince} value={date(new Date(g.createdAt), { month: 'short' })} line={date(new Date(g.createdAt), { year: 'numeric' })} />
+        {fees && canManage ? (
+          <KpiCard icon={<Wallet />} label={t.finance.feeTitle} value={g.feeType ? money(g.feeAmount) : '—'}
+            line={!g.feeType ? t.finance.feeNoneSub : g.feeType === 'COURSE' ? f(t.finance.unitCOURSE, { n: num(g.installments) }) : t.finance[`fee${g.feeType}`]} />
+        ) : <KpiCard icon={<CalendarDays />} label={t.student.kpiSince} value={date(new Date(g.createdAt), { month: 'short' })} line={date(new Date(g.createdAt), { year: 'numeric' })} />}
       </dl>
 
       <div className="grid items-start gap-6 lg:grid-cols-12">

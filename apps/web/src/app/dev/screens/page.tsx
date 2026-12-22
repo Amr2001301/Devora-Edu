@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { CalendarCheck2, ClipboardCheck, CalendarPlus, CalendarRange, IdCard, LayoutGrid, LogIn, Settings, Smartphone, Sun, UserPlus, Users, UsersRound, Wallet } from 'lucide-react';
+import { ReceiptText, TriangleAlert, CalendarCheck2, ClipboardCheck, CalendarPlus, CalendarRange, IdCard, LayoutGrid, LogIn, Settings, Smartphone, Sun, UserPlus, Users, UsersRound, Wallet } from 'lucide-react';
 import { DevToolbar } from '@/components/dev/dev-toolbar';
 import { usePrefs } from '@/components/providers';
 import { Badge, Card, IconTile } from '@/components/ui';
@@ -17,7 +17,10 @@ const SCREENS = [
   { id: 'W11', href: '/dev/screens/groups/schedule', icon: CalendarRange, ar: 'الجدول الأسبوعي', en: 'Weekly schedule', tpl: 'لوحة · Dashboard', states: [] },
   { id: 'W12', href: '/dev/screens/groups/new', icon: CalendarPlus, ar: 'مجموعة جديدة / تعديل', en: 'New / edit group', tpl: 'نموذج · Form', states: [] },
   { id: 'W17', href: '/dev/screens/groups/g1', icon: UsersRound, ar: 'صفحة المجموعة', en: 'Group page', tpl: 'تفاصيل · Detail', states: ['loading', 'notfound'] },
-  { id: 'W6', href: '/dev/screens/collect', icon: Wallet, ar: 'تحصيل مصروف', en: 'Collect payment', tpl: 'نموذج · Form', states: ['empty'] },
+  { id: 'W6', href: '/dev/screens/collect', icon: Wallet, ar: 'تحصيل مصروف', en: 'Collect payment', tpl: 'نموذج · Form', states: ['empty', 'staff'] },
+  { id: 'W7', href: '/dev/screens/receipts', icon: ReceiptText, ar: 'الإيصالات', en: 'Receipts', tpl: 'قايمة · List', states: ['loading', 'empty', 'error', 'staff'] },
+  { id: 'W7·', href: '/dev/screens/receipts/r-b1-1080', icon: ReceiptText, ar: 'إيصال (طباعة وإلغاء)', en: 'Receipt (print & void)', tpl: 'تفاصيل · Detail', states: ['staff'] },
+  { id: 'W8', href: '/dev/screens/overdue', icon: TriangleAlert, ar: 'المتأخرات', en: 'Arrears', tpl: 'قايمة · List', states: ['loading', 'empty', 'error', 'staff'] },
   { id: 'W15', href: '/dev/screens/settings', icon: Settings, ar: 'الإعدادات — السنتر والفروع والقاعات', en: 'Settings — center, branches, rooms', tpl: 'نموذج + قايمة · Form + List', states: ['loading', 'error', 'limit', 'single', 'empty'] },
   { id: 'W16', href: '/dev/screens/login', icon: LogIn, ar: 'الدخول + التحقق بخطوتين', en: 'Sign in + 2FA', tpl: 'نموذج · Form', states: ['error'] },
   { id: 'M1', href: '/dev/screens/parent', icon: Smartphone, ar: 'تطبيق ولي الأمر — الرئيسية', en: 'Parent app — Home', tpl: 'موبايل · Mobile', states: [] },
@@ -43,7 +46,7 @@ export default function ScreensIndex() {
                     <Link href={s.href} className="mt-0.5 block text-md font-semibold text-ink hover:text-brand">{locale === 'ar' ? s.ar : s.en}</Link>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {s.states.map((st) => (
-                        <Link key={st} href={st === 'offline' ? `${s.href}?offline=1` : `${s.href}?state=${st}`} className="rounded-full">
+                        <Link key={st} href={st === 'offline' ? `${s.href}?offline=1` : st === 'staff' ? `${s.href}?as=staff` : `${s.href}?state=${st}`} className="rounded-full">
                           <Badge size="sm">{st}</Badge>
                         </Link>
                       ))}

@@ -3,7 +3,7 @@
  * conflict check, capacity, history on leave, teacher per branch) so the wireframes behave like the
  * real screens. Not connected to the API.
  */
-import { findConflicts, foldArabic, selfOverlaps, validSlot, type ErrorCode, type Grade } from '@devora/shared';
+import { findConflicts, foldArabic, selfOverlaps, validSlot, type ErrorCode, type FeeType, type Grade } from '@devora/shared';
 import type {
   GroupBranch, GroupDetail, GroupInput, GroupListItem, GroupStudent, Result, RoomOption, SlotInput, StudentPick, TeacherOption,
 } from '@/components/groups/types';
@@ -21,11 +21,25 @@ const H = (h: number, m = 0) => h * 60 + m;
 
 interface Row {
   id: string; name: string; subject: string; grade: Grade; capacity: number; active: boolean;
+  feeType: FeeType | null; feeAmount: number; installments: number;
   branchId: string; teacherId: string; createdAt: string; slots: SlotInput[];
   members: Map<string, { active: boolean; joinedAt: string; leftAt: string | null }>;
 }
 
-const SEED: (Omit<Row, 'members' | 'createdAt' | 'active'> & { active?: boolean; fill: number; review?: boolean })[] = [
+/** Prices (piasters), as the owner would set them in slice 7. g9 has none. */
+const FEES: Record<string, Pick<Row, 'feeType' | 'feeAmount' | 'installments'>> = {
+  g1: { feeType: 'MONTHLY', feeAmount: 35_000, installments: 1 },
+  g2: { feeType: 'MONTHLY', feeAmount: 40_000, installments: 1 },
+  g3: { feeType: 'PER_SESSION', feeAmount: 6_000, installments: 1 },
+  g4: { feeType: 'MONTHLY', feeAmount: 30_000, installments: 1 },
+  g5: { feeType: 'MONTHLY', feeAmount: 30_000, installments: 1 },
+  g6: { feeType: 'PER_SESSION', feeAmount: 5_000, installments: 1 },
+  g7: { feeType: 'MONTHLY', feeAmount: 25_000, installments: 1 },
+  g8: { feeType: 'COURSE', feeAmount: 120_000, installments: 3 },
+};
+const NO_FEE = { feeType: null, feeAmount: 0, installments: 1 };
+
+const SEED: (Omit<Row, 'members' | 'createdAt' | 'active' | 'feeType' | 'feeAmount' | 'installments'> & { active?: boolean; fill: number; review?: boolean })[] = [
   { id: 'g1', name: 'فيزياء 3ث — السبت والتلات 4م', subject: 'فيزياء', grade: 'SECONDARY_3', capacity: 8, branchId: 'b1', teacherId: 'm2', fill: 8,
     slots: [{ weekday: SAT, startMin: H(16), endMin: H(17, 30), roomId: 'r2' }, { weekday: TUE, startMin: H(16), endMin: H(17, 30), roomId: 'r2' }] },
   { id: 'g2', name: 'رياضيات 3ث — السبت والتلات 6م', subject: 'رياضيات', grade: 'SECONDARY_3', capacity: 16, branchId: 'b1', teacherId: 'm3', fill: 11,
@@ -60,7 +74,7 @@ export function createGroupStore() {
     if (!review) pool.slice(0, fill).forEach((s) => taken.add(`${s.id}:${g.subject}`));
     const members: Row['members'] = new Map();
     pool.slice(0, fill).forEach((s, k) => members.set(s.id, { active: true, joinedAt: new Date(now - (60 - k) * 86400000).toISOString(), leftAt: null }));
-    return { ...g, active: active ?? true, createdAt: new Date(now - (90 - i * 5) * 86400000).toISOString(), members };
+    return { ...g, ...(FEES[g.id] ?? NO_FEE), active: active ?? true, createdAt: new Date(now - (90 - i * 5) * 86400000).toISOString(), members };
   });
 
   const enrolled = (r: Row) => [...r.members.values()].filter((m) => m.active).length;
@@ -69,6 +83,7 @@ export function createGroupStore() {
     branchName: branchName(r.branchId), teacherId: r.teacherId, teacherName: teacherName(r.teacherId), createdAt: r.createdAt,
     slots: [...r.slots].sort((a, b) => a.weekday - b.weekday || a.startMin - b.startMin).map((s) => ({ ...s, roomName: roomName(s.roomId) })),
     enrolled: enrolled(r),
+    feeType: r.feeType, feeAmount: r.feeAmount, installments: r.installments,
   });
   const detail = (r: Row): GroupDetail => {
     const all = students.all();
@@ -120,7 +135,7 @@ export function createGroupStore() {
     create(d: GroupInput): Promise<Result<GroupDetail>> {
       const c = check(d);
       if (!c.ok) return later(c);
-      const r: Row = { ...d, name: d.name.replace(/\s+/g, ' ').trim(), id: `g${Date.now()}`, active: true, createdAt: new Date().toISOString(), members: new Map() };
+      const r: Row = { ...NO_FEE, ...d, feeType: d.feeType ?? null, feeAmount: d.feeAmount ?? 0, installments: d.installments ?? 1, name: d.name.replace(/\s+/g, ' ').trim(), id: `g${Date.now()}`, active: true, createdAt: new Date().toISOString(), members: new Map() };
       rows.push(r);
       return later(ok(detail(r)));
     },

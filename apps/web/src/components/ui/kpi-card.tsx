@@ -43,7 +43,7 @@ export function KpiCard({ icon, label, value, unit, line, bar, series, good = 'u
       <dd className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 whitespace-nowrap">
         {loading ? <Skeleton className="h-8 w-24" /> : (
           <>
-            <bdi dir="ltr" className="display tabular text-2xl font-semibold leading-none text-ink sm:text-3xl">{value}</bdi>
+            <bdi dir="ltr" className={cn('display tabular font-semibold leading-none text-ink sm:text-3xl', value.length > 8 ? 'text-xl' : 'text-2xl')}>{value}</bdi>
             {unit && <span className="text-sm font-medium text-ink2">{unit}</span>}
           </>
         )}

@@ -97,7 +97,7 @@ describe('fees, charges & receipts', () => {
     it('joining a monthly group owes the full current month, once', async () => {
       await enroll(gm, s1);
       const [c] = await chargesOf(s1, gm);
-      expect(c).toMatchObject({ kind: 'MONTHLY', period: monthOf(today()), amount: EGP(400), discount: 0, paid: 0, remaining: EGP(400), dueDate: today(), overdue: false });
+      expect(c).toMatchObject({ kind: 'MONTHLY', branchId: A.branchId, branchName: expect.any(String), period: monthOf(today()), amount: EGP(400), discount: 0, paid: 0, remaining: EGP(400), dueDate: today(), overdue: false });
       // Leaving and coming back the same month does not charge twice.
       await api(app).delete(`/groups/${gm}/students/${s1}`).set(as(staff)).expect(200);
       await enroll(gm, s1);

@@ -1,4 +1,4 @@
-import type { Grade } from '@devora/shared';
+import type { FeeType, Grade } from '@devora/shared';
 import type { Result } from '@/components/students/types';
 
 export type { Result };
@@ -29,6 +29,10 @@ export interface GroupListItem {
   createdAt: string;
   slots: GroupSlot[];
   enrolled: number;
+  /** Price (slice 7): null = not billed. Piasters. */
+  feeType: FeeType | null;
+  feeAmount: number;
+  installments: number;
 }
 
 export interface GroupStudent { id: string; code: number; name: string; grade: Grade; active: boolean; joinedAt: string }
@@ -45,6 +49,10 @@ export interface GroupInput {
   teacherId: string;
   capacity: number;
   slots: SlotInput[];
+  /** Price (slice 7). Left out = unchanged. */
+  feeType?: FeeType | null;
+  feeAmount?: number;
+  installments?: number;
 }
 
 /** A teacher that can be picked (active members with the TEACHER role). */

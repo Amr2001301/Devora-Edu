@@ -30,7 +30,7 @@ export function GroupScreen({ id, state, teacherView }: { id: string; state?: st
           <div className="grid gap-6 lg:grid-cols-12"><Skeleton className="h-72 rounded-2xl lg:col-span-8" /><Skeleton className="h-72 rounded-2xl lg:col-span-4" /></div>
         </div>
       ) : group ? (
-        <GroupDetailView key={group.id} group={group} actions={actions} routes={DEV_GROUP_ROUTES} canManage={!teacherView} onChange={setGroup} />
+        <GroupDetailView key={group.id} group={group} actions={actions} routes={DEV_GROUP_ROUTES} canManage={!teacherView} onChange={setGroup} fees />
       ) : (
         <Card padded={false}>
           <EmptyState kind="search" title={t.group.notFoundTitle} body={t.group.notFoundBody}

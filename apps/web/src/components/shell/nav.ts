@@ -1,4 +1,4 @@
-import { BarChart3, CalendarCheck2, GraduationCap, LayoutGrid, Settings, Sun, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { BarChart3, CalendarCheck2, GraduationCap, LayoutGrid, ReceiptText, Settings, Sun, TriangleAlert, Users, Wallet, type LucideIcon } from 'lucide-react';
 import type { Messages } from '@/i18n';
 import type { CenterRole } from '@devora/shared';
 
@@ -32,7 +32,9 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: 'groupMoney',
     items: [
-      { id: 'finance', href: '/dev/screens/collect', icon: Wallet, roles: ['OWNER', 'STAFF', 'ACCOUNTANT'] },
+      { id: 'collect', href: '/dev/screens/collect', icon: Wallet, roles: ['OWNER', 'STAFF', 'ACCOUNTANT'] },
+      { id: 'receipts', href: '/dev/screens/receipts', icon: ReceiptText, roles: ['OWNER', 'STAFF', 'ACCOUNTANT'] },
+      { id: 'overdue', href: '/dev/screens/overdue', icon: TriangleAlert, roles: ['OWNER', 'STAFF', 'ACCOUNTANT'] },
       { id: 'teachers', href: '#teachers', icon: GraduationCap, roles: ['OWNER', 'ACCOUNTANT', 'TEACHER'] },
     ],
   },

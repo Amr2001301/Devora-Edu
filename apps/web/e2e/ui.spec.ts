@@ -25,6 +25,14 @@ const PAGES = [
   '/dev/screens/attendance/g5?date=2026-12-21&start=1020',
   '/dev/screens/attendance/g3?date=2026-12-20&start=1080&as=staff',
   '/dev/screens/attendance/g3?date=2026-12-20&start=1080',
+  '/dev/screens/collect?student=s1',
+  '/dev/screens/collect?as=staff',
+  '/dev/screens/receipts',
+  '/dev/screens/receipts?state=empty',
+  '/dev/screens/receipts/r-b1-1050',
+  '/dev/screens/receipts/r-b1-1049?as=staff',
+  '/dev/screens/overdue',
+  '/dev/screens/overdue?state=error',
 ];
 
 test.describe('accessibility (axe, WCAG 2.1 AA)', () => {
@@ -458,18 +466,28 @@ test('new group: validation, live room/teacher clash, then save a free time', as
   await page.getByLabel(/^المرحلة/).selectOption({ label: 'الثالث الثانوي' });
   await page.getByLabel(/^المدرس/).selectOption({ label: 'منى عبد الحميد' });
   await page.getByLabel(/^اليوم/).selectOption({ label: 'السبت' });
-  await page.getByLabel(/^من/).fill('16:30');
+  await page.getByRole('textbox', { name: 'من', exact: true }).fill('16:30');
   await page.getByLabel(/^لحد/).fill('18:00');
   await page.getByLabel(/^القاعة/).selectOption({ label: 'قاعة 2 (40)' });
   await expect(page.getByText(/قاعة 2 محجوزة لـ"فيزياء 3ث — السبت والتلات 4م"/)).toBeVisible();
   await page.getByLabel(/^القاعة/).selectOption({ label: 'قاعة 3 (30)' }); // free room, same teacher
   await expect(page.getByText(/المدرس عنده "فيزياء 3ث — السبت والتلات 4م"/)).toBeVisible();
   await page.getByLabel(/^أقصى عدد طلاب/).fill('20');
+  // Price: monthly needs an amount; a course splits into installments (remainder on the first).
+  await page.getByRole('radio', { name: /^كورس/ }).check();
+  await page.getByLabel(/^سعر الكورس كله/).fill('1000');
+  await page.getByLabel(/^عدد الأقساط/).selectOption('3');
+  await expect(page.getByText('333.34', { exact: false }).first()).toBeVisible();
+  await page.getByRole('radio', { name: /^شهري/ }).check();
+  await page.getByLabel(/^سعر الشهر/).fill('');
+  await page.getByRole('button', { name: 'حفظ المجموعة' }).click();
+  await expect(page.getByText('اكتب السعر بالجنيه.')).toBeVisible();
+  await page.getByLabel(/^سعر الشهر/).fill('350');
   await page.getByRole('button', { name: 'حفظ المجموعة' }).click();
   await expect(page.getByText('فيه ميعاد محتاج يتعدّل.').first()).toBeVisible();
   await expect(page).toHaveURL(/\/groups\/new$/);
 
-  await page.getByLabel(/^من/).fill('20:00');
+  await page.getByRole('textbox', { name: 'من', exact: true }).fill('20:00');
   await page.getByLabel(/^لحد/).fill('21:30');
   await expect(page.getByText(/^القاعة والمدرس فاضيين ·/)).toBeVisible();
   await expect(page.getByLabel(/^اسم المجموعة/)).toHaveValue('فيزياء الثالث الثانوي — السبت 8:00 م'); // suggested from subject, grade and time
@@ -529,4 +547,86 @@ test('student profile: join a group (same grade first) and leave it', async ({ p
   await page.getByRole('dialog', { name: `خروج من ${group}؟` }).getByRole('button', { name: 'خروج' }).click();
   await expect(page.getByText(`خرج من ${group}`)).toBeVisible();
   await expect(page.getByRole('link', { name: group, exact: true })).toHaveCount(0);
+});
+
+test('collect: code + Enter, oldest items preselected, partial payment, then the receipt', async ({ page }) => {
+  await page.goto('/dev/screens/collect');
+  const search = page.getByRole('searchbox', { name: 'الطالب' });
+  await expect(async () => {
+    await search.fill('1001');
+    await search.press('Enter');
+    await expect(page.getByRole('heading', { name: 'يوسف محمود عبد العزيز' })).toBeVisible({ timeout: 1500 });
+  }).toPass();
+  // Items in two branches: one receipt per branch, so only the first branch's due items are picked.
+  await expect(page.getByText('الطالب عليه بنود في أكتر من فرع.', { exact: false })).toBeVisible();
+  const amount = page.getByLabel('المبلغ المدفوع');
+  await expect(amount).toHaveValue('750');
+
+  await amount.fill('abc');
+  await page.getByRole('button', { name: /^تحصيل / }).last().click();
+  await expect(page.getByText('اكتب مبلغ صحيح بالجنيه', { exact: false })).toBeVisible();
+  await amount.fill('9000');
+  await page.getByRole('button', { name: /^تحصيل / }).last().click();
+  await expect(page.getByText('المبلغ أكبر من المتحدد', { exact: false })).toBeVisible();
+
+  await amount.fill('٥٠٠'); // Arabic-Indic digits are fine
+  await page.getByRole('radio', { name: 'محفظة' }).check({ force: true });
+  await page.getByRole('button', { name: /^تحصيل / }).last().click();
+  await expect(page.getByText('رقم العملية مطلوب للمحافظ وإنستاباي.')).toBeVisible();
+  await page.getByLabel(/^رقم العملية/).fill('VF-778812');
+  await page.getByRole('button', { name: /^تحصيل / }).last().click();
+
+  const confirm = page.getByRole('dialog', { name: /^تأكيد تحصيل 500/ });
+  await expect(confirm.getByText('دفع جزئي', { exact: false })).toBeVisible(); // 350 + 150 of 400, oldest first
+  await confirm.getByRole('button', { name: 'تأكيد' }).click();
+  await expect(page.getByRole('heading', { name: /^اتحصّل 500/ })).toBeVisible();
+  await expect(page.getByLabel('المبلغ المدفوع')).toHaveValue('250'); // what is left on the picked items
+
+  await page.getByRole('link', { name: 'طباعة الإيصال' }).click();
+  await expect(page).toHaveURL(/\/dev\/screens\/receipts\/r-b1-\d+\?print=1$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('NSR-');
+  await expect(page.getByText('VF-778812')).toBeVisible();
+});
+
+test('receipt: the desk voids its own receipt the same day, with a reason; never an older one', async ({ page }) => {
+  await page.goto('/dev/screens/receipts/r-b1-1045?as=staff');
+  await expect(page.getByText('السكرتارية بتلغي إيصالاتها في نفس اليوم بس.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'إلغاء الإيصال' })).toHaveCount(0);
+
+  await page.goto('/dev/screens/receipts/r-b1-1049?as=staff');
+  await expect(async () => {
+    await page.getByRole('button', { name: 'إلغاء الإيصال' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  const dialog = page.getByRole('dialog', { name: 'إلغاء إيصال NSR-1049؟' });
+  await dialog.getByLabel(/^سبب الإلغاء/).fill('غ');
+  await dialog.getByRole('button', { name: 'إلغاء الإيصال' }).click();
+  await expect(dialog.getByText('لازم سبب واضح', { exact: false }).first()).toBeVisible();
+  await dialog.getByLabel(/^سبب الإلغاء/).fill('المبلغ اتكتب غلط');
+  await dialog.getByRole('button', { name: 'إلغاء الإيصال' }).click();
+  await expect(page.getByText('الإيصال ده ملغي')).toBeVisible();
+  await expect(page.getByText('المبلغ اتكتب غلط', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'إلغاء الإيصال' })).toHaveCount(0);
+});
+
+test('receipts: range tabs, void filter, totals leave the void out', async ({ page }) => {
+  await page.goto('/dev/screens/receipts');
+  await expect(page.getByRole('cell', { name: 'NSR-1050' })).toBeVisible();
+  await page.getByLabel('الحالة').selectOption({ label: 'ملغي' });
+  await expect(page.getByRole('row')).toHaveCount(2); // header + the void one
+  await page.getByRole('tab', { name: 'امبارح' }).click();
+  await expect(page.getByLabel(/^من/)).toHaveValue('2026-12-20');
+});
+
+test('arrears: send a reminder once; a recent one cannot be sent again', async ({ page }) => {
+  await page.goto('/dev/screens/overdue');
+  await expect(page.getByRole('button', { name: 'تذكير — إبراهيم جمال الدين' })).toBeDisabled(); // reminded this morning
+  const first = page.getByRole('button', { name: /^تذكير — / }).and(page.locator(':enabled')).first();
+  const name = (await first.getAttribute('aria-label'))!.replace(/^تذكير — /, '');
+  await expect(async () => {
+    await page.getByRole('button', { name: `تذكير — ${name}` }).click();
+    await expect(page.getByText(/^التذكير اتبعت لـ/)).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(page.getByRole('button', { name: `تذكير — ${name}` })).toBeDisabled();
+  await expect(page.getByRole('button', { name: `تذكير — ${name}` })).toHaveText('اتبعت تذكير');
 });

@@ -10,6 +10,8 @@ import { Card, EmptyState, Skeleton, buttonClass } from '@/components/ui';
 import { STUDENT_BRANCHES, studentStore } from '@/mock/students';
 import { groupStore } from '@/mock/groups';
 import { attendanceStore } from '@/mock/attendance';
+import { financeStore } from '@/mock/finance';
+import { devFinanceRoutes } from '../../collect/routes';
 import { DEV_STUDENT_ROUTES } from '../routes';
 import { DEV_ATTENDANCE_ROUTES } from '../../attendance/routes';
 
@@ -33,6 +35,7 @@ export function StudentProfileScreen({ id, state }: { id: string; state?: string
       join: async (g) => { const r = await groups.enroll(g, id); return r.ok ? { ok: true, data: store.get(id)! } : r; },
       leave: async (g) => { const r = await groups.unenroll(g, id); return r.ok ? { ok: true, data: store.get(id)! } : r; },
     },
+    dues: { load: () => financeStore().dues(id), routes: devFinanceRoutes('owner') },
     attendance: {
       month: (m) => new Promise((res) => setTimeout(() => res({ ok: true, data: attendance.month(id, m) }), 200)),
       thisMonth: attendance.today.slice(0, 7),
