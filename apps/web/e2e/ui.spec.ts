@@ -620,13 +620,13 @@ test('receipts: range tabs, void filter, totals leave the void out', async ({ pa
 
 test('arrears: send a reminder once; a recent one cannot be sent again', async ({ page }) => {
   await page.goto('/dev/screens/overdue');
-  await expect(page.getByRole('button', { name: 'تذكير — إبراهيم جمال الدين' })).toBeDisabled(); // reminded this morning
+  await expect(page.getByRole('button', { name: 'اتبعت تذكير — إبراهيم جمال الدين' })).toBeDisabled(); // reminded this morning
   const first = page.getByRole('button', { name: /^تذكير — / }).and(page.locator(':enabled')).first();
   const name = (await first.getAttribute('aria-label'))!.replace(/^تذكير — /, '');
   await expect(async () => {
     await page.getByRole('button', { name: `تذكير — ${name}` }).click();
     await expect(page.getByText(/^التذكير اتبعت لـ/)).toBeVisible({ timeout: 1000 });
   }).toPass();
-  await expect(page.getByRole('button', { name: `تذكير — ${name}` })).toBeDisabled();
-  await expect(page.getByRole('button', { name: `تذكير — ${name}` })).toHaveText('اتبعت تذكير');
+  await expect(page.getByRole('button', { name: `اتبعت تذكير — ${name}` })).toBeDisabled();
+  await expect(page.getByRole('button', { name: `اتبعت تذكير — ${name}` })).toHaveText('اتبعت تذكير');
 });

@@ -111,7 +111,7 @@ export function OverdueView({ load, actions, routes, branches, groups, now, time
       <span className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
         <Button size="sm" variant="secondary" iconStart={<Send className="size-3.5" />} loading={busy === r.student.id}
           disabled={recent(r) || !r.guardian} title={recent(r) ? t.finance.remindTooSoon : !r.guardian ? t.finance.noGuardian : undefined}
-          aria-label={`${t.finance.remind} — ${r.student.name}`} onClick={() => void remind(r)}>
+          aria-label={`${recent(r) ? t.finance.reminded : t.finance.remind} — ${r.student.name}`} onClick={() => void remind(r)}>
           {recent(r) ? t.finance.reminded : t.finance.remind}
         </Button>
         <Link href={routes.collect(r.student.id)} aria-label={`${t.finance.collectShort} — ${r.student.name}`} className={buttonClass('primary', 'sm')}>
