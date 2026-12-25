@@ -116,6 +116,8 @@ model Center {
   charges            Charge[]
   receipts           Receipt[]
   receiptLines       ReceiptLine[]
+  expenses           Expense[]
+  drawerCloses       DrawerClose[]
 }
 
 // ─── Tenant models (centerId required, listed in TENANT_MODELS) ──
@@ -135,12 +137,14 @@ model Branch {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  memberships MembershipBranch[]
-  rooms       Room[]
-  students    Student[]
-  groups      Group[]
-  charges     Charge[]
-  receipts    Receipt[]
+  memberships  MembershipBranch[]
+  rooms        Room[]
+  students     Student[]
+  groups       Group[]
+  charges      Charge[]
+  receipts     Receipt[]
+  expenses     Expense[]
+  drawerCloses DrawerClose[]
 
   @@unique([centerId, id])
   @@unique([centerId, name])
@@ -542,23 +546,29 @@ model Charge {
 
 /// A payment, numbered per branch. Voided with a reason (never deleted); its lines then stop counting.
 model Receipt {
-  id          String        @id @default(uuid()) @db.Uuid
-  centerId    String        @db.Uuid
-  center      Center        @relation(fields: [centerId], references: [id])
-  branchId    String        @db.Uuid
-  branch      Branch        @relation(fields: [centerId, branchId], references: [centerId, id])
-  number      Int
-  studentId   String        @db.Uuid
-  student     Student       @relation(fields: [centerId, studentId], references: [centerId, id])
-  amount      Int
-  method      PaymentMethod
+  id            String        @id @default(uuid()) @db.Uuid
+  centerId      String        @db.Uuid
+  center        Center        @relation(fields: [centerId], references: [id])
+  branchId      String        @db.Uuid
+  branch        Branch        @relation(fields: [centerId, branchId], references: [centerId, id])
+  number        Int
+  studentId     String        @db.Uuid
+  student       Student       @relation(fields: [centerId, studentId], references: [centerId, id])
+  amount        Int
+  method        PaymentMethod
   /// Wallet / InstaPay transaction reference.
-  reference   String?
-  createdById String        @db.Uuid
-  createdAt   DateTime      @default(now())
-  voidedAt    DateTime?
-  voidedById  String?       @db.Uuid
-  voidReason  String?
+  reference     String?
+  createdById   String        @db.Uuid
+  createdAt     DateTime      @default(now())
+  voidedAt      DateTime?
+  voidedById    String?       @db.Uuid
+  voidReason    String?
+  /// The drawer close that took this receipt in (cash counted there; other methods just listed).
+  drawerCloseId String?       @db.Uuid
+  drawerClose   DrawerClose?  @relation("ReceiptClose", fields: [centerId, drawerCloseId], references: [centerId, id], onDelete: Restrict, onUpdate: Restrict)
+  /// The close that took in this receipt's void when it came after the receipt's own close (a reversing entry).
+  voidCloseId   String?       @db.Uuid
+  voidClose     DrawerClose?  @relation("ReceiptVoidClose", fields: [centerId, voidCloseId], references: [centerId, id], onDelete: Restrict, onUpdate: Restrict)
 
   lines ReceiptLine[]
 
@@ -566,6 +576,7 @@ model Receipt {
   @@unique([branchId, number])
   @@index([centerId, createdAt])
   @@index([centerId, studentId])
+  @@index([branchId, drawerCloseId])
 }
 
 /// How a receipt is spread over charges. Append-only: a void marks the receipt, not its lines.
@@ -582,4 +593,92 @@ model ReceiptLine {
 
   @@unique([receiptId, chargeId])
   @@index([centerId, chargeId])
+}
+
+enum ExpenseCategory {
+  RENT
+  SALARIES
+  UTILITIES
+  SUPPLIES
+  MAINTENANCE
+  MARKETING
+  OTHER
+}
+
+/// Money a branch spends. `fromDrawer`: cash paid out of the branch drawer, counted at its next close.
+/// Financial: never deleted, voided with a reason.
+model Expense {
+  id            String          @id @default(uuid()) @db.Uuid
+  centerId      String          @db.Uuid
+  center        Center          @relation(fields: [centerId], references: [id])
+  branchId      String          @db.Uuid
+  branch        Branch          @relation(fields: [centerId, branchId], references: [centerId, id])
+  category      ExpenseCategory
+  amount        Int
+  method        PaymentMethod
+  reference     String?
+  description   String
+  /// The center-time day the money was spent.
+  spentOn       DateTime        @db.Date
+  fromDrawer    Boolean         @default(false)
+  drawerCloseId String?         @db.Uuid
+  drawerClose   DrawerClose?    @relation("ExpenseClose", fields: [centerId, drawerCloseId], references: [centerId, id], onDelete: Restrict, onUpdate: Restrict)
+  voidCloseId   String?         @db.Uuid
+  voidClose     DrawerClose?    @relation("ExpenseVoidClose", fields: [centerId, voidCloseId], references: [centerId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdById   String          @db.Uuid
+  createdAt     DateTime        @default(now())
+  voidedAt      DateTime?
+  voidedById    String?         @db.Uuid
+  voidReason    String?
+
+  @@unique([centerId, id])
+  @@index([centerId, spentOn])
+  @@index([branchId, drawerCloseId])
+}
+
+/// A closed cash drawer of a branch: everything since the previous close. Final: never changed
+/// (append-only); a later void shows up as a reversing entry in the next close.
+model DrawerClose {
+  id               String    @id @default(uuid()) @db.Uuid
+  centerId         String    @db.Uuid
+  center           Center    @relation(fields: [centerId], references: [id])
+  branchId         String    @db.Uuid
+  branch           Branch    @relation(fields: [centerId, branchId], references: [centerId, id])
+  /// 1, 2, 3... per branch: the unique pair makes a double close impossible.
+  number           Int
+  /// The previous close's time (null for the first one).
+  openedAt         DateTime?
+  closedAt         DateTime  @default(now())
+  closedById       String    @db.Uuid
+  /// Change carried over from the previous close.
+  opening          Int
+  /// Cash receipts taken in (not void).
+  cashIn           Int
+  /// Cash expenses paid out of the drawer (not void).
+  cashOut          Int
+  /// Voids of earlier closes' items: minus a voided cash receipt, plus a voided drawer expense.
+  reversals        Int
+  /// opening + cashIn − cashOut + reversals.
+  expected         Int
+  counted          Int
+  /// counted − expected (negative: shortage, positive: excess).
+  difference       Int
+  differenceReason String?
+  handedOver       Int
+  /// counted − handedOver: the next close's opening.
+  carried          Int
+  /// Wallet and InstaPay receipts of the period (for the report; not in the drawer).
+  digitalIn        Int
+  receiptCount     Int
+  expenseCount     Int
+  note             String?
+
+  receipts       Receipt[] @relation("ReceiptClose")
+  voidedReceipts Receipt[] @relation("ReceiptVoidClose")
+  expenses       Expense[] @relation("ExpenseClose")
+  voidedExpenses Expense[] @relation("ExpenseVoidClose")
+
+  @@unique([centerId, id])
+  @@unique([branchId, number])
+  @@index([centerId, closedAt])
 }

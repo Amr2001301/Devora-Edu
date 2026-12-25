@@ -74,3 +74,10 @@ export function daysLate(dueDate: string, today: string): number {
   for (let d = dueDate; d < today && n < 3660; d = addDays(d, 1)) n++;
   return n;
 }
+
+/** What a center spends money on (slice 7b). Teacher payouts come in slice 8. */
+export const EXPENSE_CATEGORIES = ['RENT', 'SALARIES', 'UTILITIES', 'SUPPLIES', 'MAINTENANCE', 'MARKETING', 'OTHER'] as const;
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+
+/** How far back the owner or the accountant may date an expense. */
+export const EXPENSE_BACKDATE_DAYS = 92;

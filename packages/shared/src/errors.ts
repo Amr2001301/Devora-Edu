@@ -61,6 +61,10 @@ export const ERROR_CODES = [
   'RECEIPT_ALREADY_VOIDED',
   'VOID_NOT_ALLOWED',
   'REMINDER_TOO_SOON',
+  'DRAWER_CHANGED',
+  'DRAWER_INSUFFICIENT',
+  'EXPENSE_ALREADY_VOIDED',
+  'EXPENSE_NOT_ALLOWED',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

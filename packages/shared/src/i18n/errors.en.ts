@@ -49,5 +49,9 @@ export const errorsEn: Record<ErrorCode, string> = {
   RECEIPT_ALREADY_VOIDED: 'This receipt is already void.',
   VOID_NOT_ALLOWED: "You can't void this receipt. The front desk voids its own receipts the same day only; otherwise the owner or the accountant.",
   REMINDER_TOO_SOON: 'A reminder was sent to this guardian a short while ago. You can send another tomorrow.',
+  DRAWER_CHANGED: 'The drawer changed since you opened this screen (a new receipt or expense). Check the expected amount and count again.',
+  DRAWER_INSUFFICIENT: "There isn't enough cash in the drawer for this expense.",
+  EXPENSE_ALREADY_VOIDED: 'This expense is already void.',
+  EXPENSE_NOT_ALLOWED: "The front desk records cash expenses from today's drawer only, and voids its own before the drawer is closed. Otherwise the owner or the accountant.",
   ATTENDANCE_LOCKED: 'Attendance for this day is closed. Changes are allowed the same day; only the owner can correct up to 30 days back.',
 };

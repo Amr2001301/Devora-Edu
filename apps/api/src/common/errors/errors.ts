@@ -75,6 +75,10 @@ export const Errors = {
   receiptAlreadyVoided: make('RECEIPT_ALREADY_VOIDED', HttpStatus.CONFLICT),
   voidNotAllowed: make('VOID_NOT_ALLOWED', HttpStatus.FORBIDDEN),
   reminderTooSoon: make('REMINDER_TOO_SOON', HttpStatus.TOO_MANY_REQUESTS),
+  drawerChanged: make('DRAWER_CHANGED', HttpStatus.CONFLICT),
+  drawerInsufficient: make('DRAWER_INSUFFICIENT', HttpStatus.UNPROCESSABLE_ENTITY),
+  expenseAlreadyVoided: make('EXPENSE_ALREADY_VOIDED', HttpStatus.CONFLICT),
+  expenseNotAllowed: make('EXPENSE_NOT_ALLOWED', HttpStatus.FORBIDDEN),
 } as const;
 
 /** true for a Prisma unique-constraint violation (P2002), e.g. a concurrent duplicate name. */

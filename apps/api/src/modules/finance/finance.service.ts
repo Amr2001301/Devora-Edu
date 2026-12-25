@@ -1,4 +1,3 @@
-import { studentSearchWhere } from '../students/student-search';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { REMINDER_GAP_HOURS, addDays, dayBounds, dayIn, daysLate, isDay, latinDigits, type PaymentMethod } from '@devora/shared';
@@ -9,6 +8,7 @@ import { branchScope, canSeeBranch } from '../../common/auth/branch-scope';
 import type { CenterAccess } from '../../common/auth/auth-context';
 import { asDate, asDay } from '../billing/billing.service';
 import { FEE_REMINDER } from '../notifications/notifications.service';
+import { studentSearchWhere } from '../students/student-search';
 import { feeReminderMessage } from './fee-message';
 import type { CreateReceiptDto, DiscountDto, ListReceiptsQuery, OverdueQuery } from './finance.dto';
 
@@ -36,7 +36,7 @@ const receiptSelect = {
 type ReceiptRow = Prisma.ReceiptGetPayload<{ select: typeof receiptSelect }>;
 
 /** Receipt number as printed: "<prefix>-<n>" or just "<n>". */
-const receiptCode = (prefix: string | null, n: number) => (prefix ? `${prefix}-${n}` : String(n));
+export const receiptCode = (prefix: string | null, n: number) => (prefix ? `${prefix}-${n}` : String(n));
 
 /**
  * Collection: what students owe, receipts (numbered per branch, voided never deleted), discounts,
@@ -254,11 +254,12 @@ export class FinanceService {
     await this.prisma.db.$transaction(async (tx) => {
       // TENANT-SAFE: locks one receipt row of the caller's own center (no double void).
       await tx.$queryRaw`SELECT 1 FROM "Receipt" WHERE "id" = ${id}::uuid AND "centerId" = ${access.centerId}::uuid FOR UPDATE`;
-      const before = await tx.receipt.findFirst({ where: { id, ...branchScope(access) }, select: { id: true, number: true, branchId: true, amount: true, createdById: true, createdAt: true, voidedAt: true } });
+      const before = await tx.receipt.findFirst({ where: { id, ...branchScope(access) }, select: { id: true, number: true, branchId: true, amount: true, createdById: true, createdAt: true, voidedAt: true, drawerCloseId: true } });
       if (!before) throw Errors.notFound();
       if (before.voidedAt) throw Errors.receiptAlreadyVoided();
       const privileged = access.roles.includes('OWNER') || access.roles.includes('ACCOUNTANT');
-      if (!privileged && (before.createdById !== userId || dayIn(before.createdAt, timezone) !== today)) throw Errors.voidNotAllowed();
+      // The desk: its own receipt, the same center day, and only while the branch drawer is not closed over it.
+      if (!privileged && (before.createdById !== userId || dayIn(before.createdAt, timezone) !== today || before.drawerCloseId)) throw Errors.voidNotAllowed();
       const after = await tx.receipt.update({
         where: { id }, data: { voidedAt: new Date(), voidedById: userId, voidReason: reason.trim() },
         select: { id: true, number: true, amount: true, voidedAt: true, voidedById: true, voidReason: true },

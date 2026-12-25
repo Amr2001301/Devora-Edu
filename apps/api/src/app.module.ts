@@ -21,6 +21,7 @@ import { AttendanceModule } from './modules/attendance/attendance.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { FinanceModule } from './modules/finance/finance.module';
+import { CashModule } from './modules/cash/cash.module';
 import { PlatformModule } from './modules/platform/platform.module';
 import { HealthController } from './modules/health/health.controller';
 
@@ -48,6 +49,7 @@ import { HealthController } from './modules/health/health.controller';
     AttendanceModule,
     BillingModule,
     FinanceModule,
+    CashModule,
     PlatformModule,
   ],
   controllers: [HealthController],
