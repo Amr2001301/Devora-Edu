@@ -44,23 +44,27 @@ export function DrawerView({ initial, branchId: firstBranch, branches, viewer, a
   const when = (iso: string) => { const d = new Date(iso); return `${date(d, { weekday: 'long', day: 'numeric', month: 'long', timeZone: timezone })} · ${time(minuteIn(d, timezone))}`; };
   const at = (iso: string) => time(minuteIn(new Date(iso), timezone));
 
+  const voidTag = <span className="inline-flex items-center gap-1 text-xs font-semibold text-danger"><Ban aria-hidden className="size-3" />{t.finance.statusVoid}</span>;
   const receiptCols: Column<DrawerReceipt>[] = [
-    { key: 'code', header: t.finance.colNumber, cell: (r) => <Link href={routes.receipt(r.id)} className="tabular whitespace-nowrap font-semibold text-ink hover:text-brand focus-visible:text-brand"><bdi dir="ltr">{r.code}</bdi></Link> },
-    { key: 'time', header: t.finance.colTime, cell: (r) => <span className="tabular whitespace-nowrap text-ink2">{at(r.createdAt)}</span> },
-    { key: 'student', header: t.finance.colStudent, cell: (r) => <span className="block max-w-48 truncate font-medium text-ink">{r.student.name}</span> },
+    { key: 'code', header: t.finance.colNumber, cell: (r) => (
+      <span className="block whitespace-nowrap">
+        <Link href={routes.receipt(r.id)} className="tabular font-semibold text-ink hover:text-brand focus-visible:text-brand"><bdi dir="ltr">{r.code}</bdi></Link>
+        <span className="tabular block text-xs text-ink2">{r.voided ? voidTag : at(r.createdAt)}</span>
+      </span>
+    ) },
+    { key: 'student', header: t.finance.colStudent, cell: (r) => <span className="block max-w-44 truncate font-medium text-ink">{r.student.name}</span> },
     { key: 'method', header: t.finance.colMethod, hideBelow: 'md', cell: (r) => <MethodPill method={r.method} /> },
-    { key: 'amount', header: t.finance.colAmount, numeric: true, cell: (r) => r.voided
-      ? <span className="inline-flex items-center gap-2"><Pill tone="danger" dot={false} icon={<Ban aria-hidden className="size-3.5" />}>{t.finance.statusVoid}</Pill><span className="whitespace-nowrap text-ink2 line-through">{money(r.amount)}</span></span>
-      : <span className={cn('whitespace-nowrap font-semibold', r.method === 'CASH' ? 'text-ink' : 'text-ink2')}>{r.method === 'CASH' ? '+' : ''}{money(r.amount)}</span> },
+    { key: 'amount', header: t.finance.colAmount, numeric: true, cell: (r) => (
+      <span className={cn('whitespace-nowrap font-semibold', r.voided ? 'text-ink2 line-through' : r.method === 'CASH' ? 'text-ink' : 'text-ink2')}>{!r.voided && r.method === 'CASH' ? '+' : ''}{money(r.amount)}</span>
+    ) },
   ];
   const expenseCols: Column<Expense>[] = [
-    { key: 'time', header: t.finance.colTime, cell: (e) => <span className="tabular whitespace-nowrap text-ink2">{at(e.createdAt)}</span> },
-    { key: 'desc', header: t.cash.description, cell: (e) => <span className="block max-w-56 truncate font-medium text-ink">{e.description}</span> },
+    { key: 'desc', header: t.cash.description, cell: (e) => (
+      <span className="min-w-0"><span className="block max-w-52 truncate font-medium text-ink">{e.description}</span>
+        <span className="tabular block text-xs text-ink2">{e.voided ? voidTag : `${at(e.createdAt)} · ${e.createdBy ?? '—'}`}</span></span>
+    ) },
     { key: 'cat', header: t.cash.category, hideBelow: 'md', cell: (e) => <CategoryPill category={e.category} /> },
-    { key: 'by', header: t.finance.colBy, hideBelow: 'lg', cell: (e) => <span className="text-ink2">{e.createdBy ?? '—'}</span> },
-    { key: 'amount', header: t.finance.colAmount, numeric: true, cell: (e) => e.voided
-      ? <span className="inline-flex items-center gap-2"><Pill tone="danger" dot={false} icon={<Ban aria-hidden className="size-3.5" />}>{t.finance.statusVoid}</Pill><span className="whitespace-nowrap text-ink2 line-through">{money(e.amount)}</span></span>
-      : <span className="whitespace-nowrap font-semibold text-ink">−{money(e.amount)}</span> },
+    { key: 'amount', header: t.finance.colAmount, numeric: true, cell: (e) => <span className={cn('whitespace-nowrap font-semibold', e.voided ? 'text-ink2 line-through' : 'text-ink')}>−{money(e.amount)}</span> },
   ];
   const reversalCols: Column<ReversalItem>[] = [
     { key: 'what', header: t.cash.reversalWhat, cell: (r) => (

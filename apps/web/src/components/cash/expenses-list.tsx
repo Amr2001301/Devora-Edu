@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/shell/app-shell';
 import { AttentionBar, Button, Card, EmptyState, Input, KpiCard, Pill, Select, Table, Tabs, type Column } from '@/components/ui';
 import { MethodPill, useDayShort } from '@/components/finance/common';
 import { cn } from '@/lib/cn';
-import { CategoryPill, ExpenseForm, ExpenseModal, useCategoryLabel } from './common';
+import { ExpenseForm, ExpenseModal, useCategoryLabel } from './common';
 import type { CashViewer, Expense, ExpenseActions, ExpensesList, ExpensesQuery, Result } from './types';
 
 type Range = 'today' | 'week' | 'month' | 'custom';
@@ -56,13 +56,11 @@ export function ExpensesView({ today, timezone, viewer, load, actions, branches 
   const columns: Column<Expense>[] = [
     { key: 'day', header: t.cash.spentOn, cell: (e) => <span className="tabular whitespace-nowrap text-ink2">{day(e.spentOn)}</span> },
     { key: 'desc', header: t.cash.description, cell: (e) => (
-      <span className="min-w-0"><span className="block max-w-64 truncate font-medium text-ink">{e.description}</span>
-        <span className="block text-xs text-ink2 md:hidden">{catLabel(e.category)}</span></span>
+      <span className="min-w-0"><span className="block max-w-56 truncate font-medium text-ink">{e.description}</span>
+        <span className="block text-xs text-ink2">{catLabel(e.category)}</span></span>
     ) },
-    { key: 'cat', header: t.cash.category, hideBelow: 'md', cell: (e) => <CategoryPill category={e.category} /> },
     ...(branches.length > 1 ? [{ key: 'branch', header: t.student.branch, hideBelow: 'lg' as const, cell: (e: Expense) => <span className="whitespace-nowrap text-ink2">{e.branchName}</span> }] : []),
     { key: 'method', header: t.finance.colMethod, hideBelow: 'lg', cell: (e) => e.fromDrawer ? <Pill tone="accent" dot={false} icon={<Vault aria-hidden className="size-3.5" />}>{t.cash.fromDrawerShort}</Pill> : <MethodPill method={e.method} /> },
-    { key: 'by', header: t.finance.colBy, hideBelow: 'lg', cell: (e) => <span className="text-ink2">{e.createdBy ?? '—'}</span> },
     { key: 'status', header: t.finance.colStatus, cell: (e) => e.voided
       ? <Pill tone="danger" dot={false} icon={<Ban aria-hidden className="size-3.5" />}>{t.finance.statusVoid}</Pill>
       : <Pill tone="success">{t.finance.statusValid}</Pill> },
