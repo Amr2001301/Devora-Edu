@@ -33,7 +33,7 @@ export function ReceiptView({ receipt: r, viewer, actions, routes, timezone, tod
   useEffect(() => { if (autoPrint) setTimeout(() => window.print(), 300); }, [autoPrint]);
 
   const created = new Date(r.createdAt);
-  const ownSameDay = r.createdById === viewer.userId && dayIn(created, timezone) === today;
+  const ownSameDay = r.createdById === viewer.userId && dayIn(created, timezone) === today && !r.closed;
   const canVoid = !r.voided && (viewer.canVoidAny || ownSameDay);
   const when = (d: Date) => `${date(d, { day: 'numeric', month: 'long', year: 'numeric', timeZone: timezone })} · ${time(minuteIn(d, timezone))}`;
 

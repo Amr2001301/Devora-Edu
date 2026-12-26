@@ -63,6 +63,8 @@ export function createFinanceStore(role: FinanceRole = 'owner') {
   const receipts: Receipt[] = [];
   const seq: Record<string, number> = { b1: 1000, b2: 400 };
   const reminders = new Map<string, { createdAt: string; status: 'PENDING' | 'SENT' }>();
+  // Set by the cash mock: a receipt the branch drawer already closed over (the desk can't void it then).
+  let closedOver: (receiptId: string) => boolean = () => false;
 
   // ── Seed charges from the group prices ─────────────────────
   for (const item of groups.items()) {
@@ -174,6 +176,7 @@ export function createFinanceStore(role: FinanceRole = 'owner') {
       branchName: groups.items().find((g) => g.branchId === r.branchId)?.branchName ?? '—',
       student: { id: s.id, code: s.code, name: s.name }, amount: r.amount, method: r.method, reference: r.reference, createdAt: r.createdAt,
       createdById: r.createdById, createdBy: nameOf(r.createdById), voided: !!r.voidedAt, voidedAt: r.voidedAt, voidedBy: nameOf(r.voidedById), voidReason: r.voidReason,
+      closed: closedOver(r.id),
     };
   }
   function detail(r: Receipt): ReceiptDetail {
@@ -254,6 +257,9 @@ export function createFinanceStore(role: FinanceRole = 'owner') {
     },
     peekList: list,
     peekOverdue: overdue,
+    /** Receipts in scope, for the cash drawer mock. */
+    cashReceipts: () => receipts.filter((r) => inScope(r.branchId)).map(summary),
+    setClosedOver: (fn: (receiptId: string) => boolean) => { closedOver = fn; },
     /** The first student with something overdue, for the collect wireframe's default. */
     sampleStudent: () => overdue().items[0]?.student.id ?? null,
     search(q: string): Promise<Result<PayerPick[]>> {
@@ -301,7 +307,7 @@ export function createFinanceStore(role: FinanceRole = 'owner') {
       if (!r || !inScope(r.branchId)) return fail('NOT_FOUND');
       if (reason.trim().length < 3) return fail('VALIDATION_FAILED', { fields: { reason: ['minLength'] } });
       if (r.voidedAt) return fail('RECEIPT_ALREADY_VOIDED');
-      if (!viewer.canVoidAny && (r.createdById !== viewer.userId || dayOf(r.createdAt) !== MOCK_TODAY)) return fail('VOID_NOT_ALLOWED');
+      if (!viewer.canVoidAny && (r.createdById !== viewer.userId || dayOf(r.createdAt) !== MOCK_TODAY || closedOver(r.id))) return fail('VOID_NOT_ALLOWED');
       Object.assign(r, { voidedAt: new Date(NOW).toISOString(), voidedById: viewer.userId, voidReason: reason.trim() });
       return later({ ok: true, data: detail(r) });
     },

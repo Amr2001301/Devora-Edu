@@ -33,6 +33,13 @@ const PAGES = [
   '/dev/screens/receipts/r-b1-1049?as=staff',
   '/dev/screens/overdue',
   '/dev/screens/overdue?state=error',
+  '/dev/screens/drawer',
+  '/dev/screens/drawer?as=staff',
+  '/dev/screens/drawer?state=empty',
+  '/dev/screens/drawer/closes',
+  '/dev/screens/drawer/closes/dc-b1-2',
+  '/dev/screens/expenses',
+  '/dev/screens/expenses?as=staff',
 ];
 
 test.describe('accessibility (axe, WCAG 2.1 AA)', () => {
@@ -629,4 +636,109 @@ test('arrears: send a reminder once; a recent one cannot be sent again', async (
   }).toPass();
   await expect(page.getByRole('button', { name: `اتبعت تذكير — ${name}` })).toBeDisabled();
   await expect(page.getByRole('button', { name: `اتبعت تذكير — ${name}` })).toHaveText('اتبعت تذكير');
+});
+
+test('drawer: count, a shortage needs a reason, hand over, the rest carries over; the close is final', async ({ page }) => {
+  await page.goto('/dev/screens/drawer');
+  const close = page.getByRole('region', { name: 'قفل الخزنة' });
+  await expect(close.getByText('2,890', { exact: false })).toBeVisible();
+  await close.getByLabel(/^المبلغ اللي اتعدّ/).fill('2880');
+  await expect(close.getByRole('status').getByText(/عجز 10/)).toBeVisible();
+  await close.getByRole('button', { name: 'قفل الخزنة' }).click();
+  await expect(close.getByText('اكتب سبب الفرق', { exact: false })).toBeVisible();
+  await close.getByLabel(/^سبب الفرق/).fill('فكة ناقصة');
+  await close.getByLabel(/^اتسلّم لصاحب السنتر/).fill('3000');
+  await close.getByRole('button', { name: 'قفل الخزنة' }).click();
+  await expect(close.getByText('مينفعش تسلّم أكتر من اللي اتعدّ.')).toBeVisible();
+  await close.getByLabel(/^اتسلّم لصاحب السنتر/).fill('2000');
+  await expect(close.getByText('هيفضل في الدرج فكة: 880', { exact: false })).toBeVisible();
+  await close.getByRole('button', { name: 'قفل الخزنة' }).click();
+  const confirm = page.getByRole('dialog', { name: /^قفل خزنة/ });
+  await expect(confirm.getByText('فكة ناقصة')).toBeVisible();
+  await confirm.getByRole('button', { name: 'تأكيد القفل' }).click();
+  await expect(page.getByText(/^اتقفلت الخزنة — قفل رقم 8/)).toBeVisible();
+  // A new drawer opens with the change carried over, nothing else in it.
+  await expect(page.getByRole('region', { name: 'حساب الخزنة' }).getByText('880', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('مفيش حركة من آخر قفل')).toBeVisible();
+  await page.getByRole('link', { name: 'تقرير القفل' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('تقرير قفل الخزنة رقم 8');
+  await expect(page.getByText('فكة ناقصة')).toBeVisible();
+});
+
+test('drawer: if someone closed first, the stale screen is refused until refreshed', async ({ page }) => {
+  await page.goto('/dev/screens/drawer?state=stale');
+  const close = page.getByRole('region', { name: 'قفل الخزنة' });
+  await close.getByLabel(/^المبلغ اللي اتعدّ/).fill('2890');
+  await close.getByRole('button', { name: 'قفل الخزنة' }).click();
+  await page.getByRole('dialog', { name: /^قفل خزنة/ }).getByRole('button', { name: 'تأكيد القفل' }).click();
+  await expect(close.getByText('الخزنة اتغيرت')).toBeVisible();
+  await expect(close.getByRole('button', { name: 'قفل الخزنة' })).toBeDisabled();
+  await close.getByRole('button', { name: 'حدّث الأرقام' }).click();
+  await close.getByLabel(/^المبلغ اللي اتعدّ/).fill('2890');
+  await expect(close.getByRole('button', { name: 'قفل الخزنة' })).toBeEnabled();
+});
+
+test('drawer: the desk pays cash from the drawer (never more than is in it) and voids it before the close; after the close it can\'t void a receipt', async ({ page }) => {
+  await page.goto('/dev/screens/drawer?as=staff');
+  await expect(page.getByLabel('الفرع', { exact: true })).toHaveCount(0); // one branch only
+  await expect(async () => {
+    await page.getByRole('button', { name: 'مصروف من الخزنة' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  const form = page.getByRole('dialog', { name: 'مصروف من الخزنة' });
+  await form.getByLabel(/^المبلغ/).fill('5000');
+  await form.getByLabel(/^الوصف/).fill('كراسي');
+  await form.getByRole('button', { name: 'حفظ المصروف' }).click();
+  await expect(form.getByText(/الخزنة فيها 2,890/)).toBeVisible();
+  await form.getByLabel(/^المبلغ/).fill('50');
+  await form.getByRole('button', { name: 'حفظ المصروف' }).click();
+  await expect(page.getByText('اتسجّل المصروف')).toBeVisible();
+  const math = page.getByRole('region', { name: 'حساب الخزنة' });
+  await expect(math.getByText('2,840', { exact: false })).toBeVisible();
+
+  await page.getByRole('row', { name: /كراسي/ }).click();
+  const detail = page.getByRole('dialog', { name: 'كراسي' });
+  await detail.getByRole('button', { name: 'إلغاء المصروف' }).click();
+  await detail.getByLabel(/^سبب الإلغاء/).fill('اتسجّل بالغلط');
+  await detail.getByRole('button', { name: 'إلغاء المصروف' }).click();
+  await expect(page.getByText('اتلغى المصروف')).toBeVisible();
+  await expect(math.getByText('2,890', { exact: false }).first()).toBeVisible();
+
+  const close = page.getByRole('region', { name: 'قفل الخزنة' });
+  await close.getByLabel(/^المبلغ اللي اتعدّ/).fill('2890');
+  await close.getByLabel(/^اتسلّم لصاحب السنتر/).fill('2000');
+  await close.getByRole('button', { name: 'قفل الخزنة' }).click();
+  await page.getByRole('dialog', { name: /^قفل خزنة/ }).getByRole('button', { name: 'تأكيد القفل' }).click();
+  await page.getByRole('link', { name: 'تقرير القفل' }).click();
+  await page.getByRole('link', { name: 'NSR-1049' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('NSR-1049');
+  await expect(page.getByRole('button', { name: 'إلغاء الإيصال' })).toHaveCount(0);
+});
+
+test('expenses: the owner records a transfer (needs its number), filters void ones; the desk sees only its drawer rule', async ({ page }) => {
+  await page.goto('/dev/screens/expenses');
+  await expect(async () => {
+    await page.getByRole('button', { name: 'مصروف جديد' }).first().click();
+    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  const form = page.getByRole('dialog', { name: 'مصروف جديد' });
+  await form.getByLabel(/^البند/).selectOption({ label: 'دعاية' });
+  await form.getByLabel(/^المبلغ/).fill('750');
+  await form.getByLabel(/^الوصف/).fill('بانر على باب السنتر');
+  await form.getByLabel('اتدفع كاش من خزنة الفرع النهارده').uncheck();
+  await form.getByLabel(/^الطريقة/).selectOption({ label: 'إنستاباي' });
+  await form.getByRole('button', { name: 'حفظ المصروف' }).click();
+  await expect(form.getByText('اكتب رقم العملية.')).toBeVisible();
+  await form.getByLabel(/^رقم العملية/).fill('IP-55120');
+  await form.getByRole('button', { name: 'حفظ المصروف' }).click();
+  await expect(page.getByRole('row', { name: /بانر على باب السنتر/ })).toBeVisible();
+  await page.getByLabel('الحالة').selectOption({ label: 'ملغي' });
+  await expect(page.getByRole('row')).toHaveCount(3); // header + the two void ones
+
+  await page.goto('/dev/screens/expenses?as=staff');
+  await expect(page.getByText('مصروفات الخزنة بس')).toBeVisible();
+  await page.getByRole('row', { name: /أقلام سبورة/ }).click();
+  const detail = page.getByRole('dialog', { name: 'أقلام سبورة وورق تصوير' });
+  await expect(detail.getByRole('button', { name: 'إلغاء المصروف' })).toHaveCount(0);
+  await expect(detail.getByText('السكرتارية بتلغي مصروفاتها', { exact: false })).toBeVisible();
 });

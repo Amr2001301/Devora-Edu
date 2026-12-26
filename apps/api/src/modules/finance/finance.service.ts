@@ -28,7 +28,7 @@ type ChargeRow = Prisma.ChargeGetPayload<{ select: typeof chargeSelect }>;
 
 const receiptSelect = {
   id: true, number: true, branchId: true, amount: true, method: true, reference: true, createdAt: true, createdById: true,
-  voidedAt: true, voidedById: true, voidReason: true,
+  voidedAt: true, voidedById: true, voidReason: true, drawerCloseId: true,
   branch: { select: { name: true, receiptPrefix: true } },
   student: { select: { id: true, code: true, name: true } },
 } satisfies Prisma.ReceiptSelect;
@@ -89,6 +89,8 @@ export class FinanceService {
       student: r.student, amount: r.amount, method: r.method, reference: r.reference, createdAt: r.createdAt,
       createdById: r.createdById, createdBy: nameOf(r.createdById),
       voided: r.voidedAt !== null, voidedAt: r.voidedAt, voidedBy: nameOf(r.voidedById), voidReason: r.voidReason,
+      /** Taken in by a drawer close (the desk can no longer void it). */
+      closed: r.drawerCloseId !== null,
     };
   }
 

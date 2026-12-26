@@ -162,6 +162,7 @@ describe('cash drawer & expenses', () => {
     it('after the close the desk can’t void what it took in; the owner can, as a reversing entry in the next close', async () => {
       const closedReceipt = await db(() => prismaOf(app).receipt.findFirstOrThrow({ where: { drawerCloseId: firstClose, method: 'CASH' } }));
       const closedExpense = await db(() => prismaOf(app).expense.findFirstOrThrow({ where: { drawerCloseId: firstClose, voidedAt: null } }));
+      expect((await api(app).get(`/finance/receipts/${closedReceipt.id}`).set(as(desk)).expect(200)).body.closed).toBe(true);
       expect((await api(app).post(`/finance/receipts/${closedReceipt.id}/void`).set(as(desk)).send({ reason: 'غلط' }).expect(403)).body.code).toBe('VOID_NOT_ALLOWED');
       expect((await api(app).post(`/finance/expenses/${closedExpense.id}/void`).set(as(desk)).send({ reason: 'غلط' }).expect(403)).body.code).toBe('EXPENSE_NOT_ALLOWED');
 

@@ -50,6 +50,8 @@ export interface ReceiptSummary {
   voidedAt: string | null;
   voidedBy: string | null;
   voidReason: string | null;
+  /** Taken in by a branch drawer close: the desk can no longer void it. */
+  closed: boolean;
 }
 
 export interface ReceiptLineView {

@@ -1,4 +1,4 @@
-import { BarChart3, CalendarCheck2, GraduationCap, LayoutGrid, ReceiptText, Settings, Sun, TriangleAlert, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { BarChart3, CalendarCheck2, GraduationCap, LayoutGrid, ReceiptText, Settings, Sun, TrendingDown, TriangleAlert, Users, Vault, Wallet, type LucideIcon } from 'lucide-react';
 import type { Messages } from '@/i18n';
 import type { CenterRole } from '@devora/shared';
 
@@ -35,6 +35,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'collect', href: '/dev/screens/collect', appHref: '/collect', icon: Wallet, roles: ['OWNER', 'STAFF', 'ACCOUNTANT'] },
       { id: 'receipts', href: '/dev/screens/receipts', appHref: '/receipts', icon: ReceiptText, roles: ['OWNER', 'STAFF', 'ACCOUNTANT'] },
       { id: 'overdue', href: '/dev/screens/overdue', appHref: '/overdue', icon: TriangleAlert, roles: ['OWNER', 'STAFF', 'ACCOUNTANT'] },
+      { id: 'drawer', href: '/dev/screens/drawer', icon: Vault, roles: ['OWNER', 'STAFF', 'ACCOUNTANT'] },
+      { id: 'expenses', href: '/dev/screens/expenses', icon: TrendingDown, roles: ['OWNER', 'STAFF', 'ACCOUNTANT'] },
       { id: 'teachers', href: '#teachers', icon: GraduationCap, roles: ['OWNER', 'ACCOUNTANT', 'TEACHER'] },
     ],
   },

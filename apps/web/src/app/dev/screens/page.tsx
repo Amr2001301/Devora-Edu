@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ReceiptText, TriangleAlert, CalendarCheck2, ClipboardCheck, CalendarPlus, CalendarRange, IdCard, LayoutGrid, LogIn, Settings, Smartphone, Sun, UserPlus, Users, UsersRound, Wallet } from 'lucide-react';
+import { History, TrendingDown, Vault, ReceiptText, TriangleAlert, CalendarCheck2, ClipboardCheck, CalendarPlus, CalendarRange, IdCard, LayoutGrid, LogIn, Settings, Smartphone, Sun, UserPlus, Users, UsersRound, Wallet } from 'lucide-react';
 import { DevToolbar } from '@/components/dev/dev-toolbar';
 import { usePrefs } from '@/components/providers';
 import { Badge, Card, IconTile } from '@/components/ui';
@@ -21,6 +21,9 @@ const SCREENS = [
   { id: 'W7', href: '/dev/screens/receipts', icon: ReceiptText, ar: 'الإيصالات', en: 'Receipts', tpl: 'قايمة · List', states: ['loading', 'empty', 'error', 'staff'] },
   { id: 'W7·', href: '/dev/screens/receipts/r-b1-1080', icon: ReceiptText, ar: 'إيصال (طباعة وإلغاء)', en: 'Receipt (print & void)', tpl: 'تفاصيل · Detail', states: ['staff'] },
   { id: 'W8', href: '/dev/screens/overdue', icon: TriangleAlert, ar: 'المتأخرات', en: 'Arrears', tpl: 'قايمة · List', states: ['loading', 'empty', 'error', 'staff'] },
+  { id: 'W9', href: '/dev/screens/drawer', icon: Vault, ar: 'الخزنة وقفلها', en: 'Cash drawer & close', tpl: 'لوحة + نموذج · Dashboard + Form', states: ['loading', 'empty', 'error', 'stale', 'staff'] },
+  { id: 'W9·', href: '/dev/screens/drawer/closes', icon: History, ar: 'سجل الأقفال وتقرير القفل', en: 'Close history & report', tpl: 'قايمة + تفاصيل · List + Detail', states: ['loading', 'empty', 'error', 'staff'] },
+  { id: 'W19', href: '/dev/screens/expenses', icon: TrendingDown, ar: 'المصروفات', en: 'Expenses', tpl: 'قايمة + نموذج · List + Form', states: ['loading', 'empty', 'error', 'staff'] },
   { id: 'W15', href: '/dev/screens/settings', icon: Settings, ar: 'الإعدادات — السنتر والفروع والقاعات', en: 'Settings — center, branches, rooms', tpl: 'نموذج + قايمة · Form + List', states: ['loading', 'error', 'limit', 'single', 'empty'] },
   { id: 'W16', href: '/dev/screens/login', icon: LogIn, ar: 'الدخول + التحقق بخطوتين', en: 'Sign in + 2FA', tpl: 'نموذج · Form', states: ['error'] },
   { id: 'M1', href: '/dev/screens/parent', icon: Smartphone, ar: 'تطبيق ولي الأمر — الرئيسية', en: 'Parent app — Home', tpl: 'موبايل · Mobile', states: [] },
